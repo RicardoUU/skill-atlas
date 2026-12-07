@@ -234,15 +234,19 @@ async function inspectSkillEntry(params: {
     if (typeof parsed.frontmatter.name === 'string' && parsed.frontmatter.name.trim()) {
       skillKey = parsed.frontmatter.name.trim();
     }
-    issues.push(
-      ...validateFrontmatter({
-        parsed,
-        folderName,
-        skillKey,
-        installId,
-        sourceId: source.id,
-      })
-    );
+    // Built-in skills are mounted explicitly by the host agent (not by user-folder discovery)
+    // and are read-only, so skip user-directory frontmatter lint warnings for them.
+    if (source.kind !== 'builtin') {
+      issues.push(
+        ...validateFrontmatter({
+          parsed,
+          folderName,
+          skillKey,
+          installId,
+          sourceId: source.id,
+        })
+      );
+    }
   } catch {
     hasSkillMd = false;
     issues.push({

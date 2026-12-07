@@ -67,6 +67,14 @@ describe('scanner & diagnostics', () => {
       'Gmail plugin skill'
     );
 
+    // 7. Read-only built-in skill with folder/name mismatch (should NOT emit lint warning)
+    const agyBuiltin = path.join(tempHome, '.gemini/antigravity/builtin/skills');
+    await writeSkill(
+      path.join(agyBuiltin, 'antigravity_guide'),
+      'antigravity-guide',
+      'Built-in guide skill'
+    );
+
     const scan = await scanAllSkills();
 
     const sharedGroup = scan.groups.find((g) => g.key === 'shared-ok');
@@ -94,6 +102,10 @@ describe('scanner & diagnostics', () => {
     const pluginInst = scan.installations.find((i) => i.folderName === 'gmail');
     expect(pluginInst?.readonly).toBe(true);
     expect(pluginInst?.pluginName).toBe('gmail');
+
+    const builtinInst = scan.installations.find((i) => i.folderName === 'antigravity_guide');
+    expect(builtinInst?.readonly).toBe(true);
+    expect(builtinInst?.issues).toHaveLength(0);
 
     // Detail + file tree + reverse symlink refs
     const hubShared = scan.installations.find(
