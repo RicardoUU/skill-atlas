@@ -1,0 +1,80 @@
+{
+  "name": "skill-atlas",
+  "version": "0.1.0",
+  "description": "Local AI Agent Skill Manager — unified visibility, symlink/conflict diagnostics, and safe management across Antigravity, Claude Code, Codex, Cursor, Trae, and ~/.agents.",
+  "license": "MIT",
+  "type": "module",
+  "bin": {
+    "skill-atlas": "dist/server/cli/index.js"
+  },
+  "files": [
+    "dist/",
+    "DESIGN.md",
+    "README.md",
+    "README.zh-CN.md",
+    "LICENSE"
+  ],
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "keywords": [
+    "ai-agent",
+    "skills",
+    "skill-manager",
+    "claude-code",
+    "codex",
+    "cursor",
+    "antigravity",
+    "cli",
+    "developer-tools"
+  ],
+  "author": "RicardoUU",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/RicardoUU/skill-atlas.git"
+  },
+  "homepage": "https://github.com/RicardoUU/skill-atlas#readme",
+  "bugs": {
+    "url": "https://github.com/RicardoUU/skill-atlas/issues"
+  },
+  "scripts": {
+    "dev": "concurrently -n api,web -c cyan,magenta \"npm run dev:server\" \"npm run dev:web\"",
+    "dev:server": "tsx watch server/index.ts",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build": "npm run build:web && npm run build:server && npm run chmod:cli",
+    "build:web": "vite build --config web/vite.config.ts",
+    "build:server": "tsc -p tsconfig.server.json",
+    "chmod:cli": "node -e \"import('node:fs').then(fs => fs.chmodSync('dist/server/cli/index.js', 0o755))\"",
+    "start": "node dist/server/cli/index.js ui --no-open",
+    "test": "vitest run",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
+    "prepublishOnly": "npm run typecheck && npm run build && npm test"
+  },
+  "dependencies": {
+    "commander": "^13.1.0",
+    "cors": "^2.8.5",
+    "express": "^5.1.0",
+    "gray-matter": "^4.0.3",
+    "picocolors": "^1.1.1"
+  },
+  "devDependencies": {
+    "@tailwindcss/vite": "^4.1.8",
+    "@types/cors": "^2.8.17",
+    "@types/express": "^5.0.2",
+    "@types/node": "^22.15.29",
+    "@types/react": "^19.1.6",
+    "@types/react-dom": "^19.1.5",
+    "@vitejs/plugin-react": "^4.5.1",
+    "concurrently": "^9.1.2",
+    "lucide-react": "^0.511.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "react-markdown": "^10.1.0",
+    "remark-gfm": "^4.0.1",
+    "tailwindcss": "^4.1.8",
+    "tsx": "^4.19.4",
+    "typescript": "^5.8.3",
+    "vite": "^6.3.5",
+    "vitest": "^3.1.4"
+  }
+}

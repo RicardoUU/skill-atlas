@@ -1,0 +1,126 @@
+import { execFile } from 'node:child_process';
+import fs from 'node:fs/promises';
+import os from 'node:os';
+import path from 'node:path';
+import { promisify } from 'node:util';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+
+const execFileAsync = promisify(execFile);
+const CLI_ENTRY = path.resolve(process.cwd(), 'dist/server/cli/index.js');
+
+let tempHome = '';
+
+async function runCli(args: string[]) {
+  return execFileAsync('node', [CLI_ENTRY, ...args], {
+    env: {
+      ...process.env,
+      NO_COLOR: '1',
+      SKILL_MANAGER_TEST_HOME: tempHome,
+      SKILL_MANAGER_HOME: path.join(tempHome, '.skill-manager'),
+    },
+  });
+}
+
+describe('skill-atlas CLI end-to-end', () => {
+  beforeEach(async () => {
+    tempHome = await fs.mkdtemp(path.join(os.tmpdir(), 'skill-atlas-cli-'));
+  });
+
+  afterEach(async () => {
+    await fs.rm(tempHome, { recursive: true, force: true });
+  });
+
+  it('shows version, help, and overview summary', async () => {
+    const ver = await runCli(['--version']);
+    expect(ver.stdout.trim()).toMatch(/^\d+\.\d+\.\d+/);
+
+    const help = await runCli(['--help']);
+    expect(help.stdout).toContain('skill-atlas');
+    expect(help.stdout).toContain('doctor');
+    expect(help.stdout).toContain('ui');
+
+    const overview = await runCli([]);
+    expect(overview.stdout).toContain('Skill Atlas');
+    expect(overview.stdout).toContain('Unique skills:');
+  });
+
+  it('runs create -> ls -> show -> sync -> disable -> enable -> dedupe -> delete lifecycle', async () => {
+    // 1. Create in hub + symlink to claude-code
+    const createRes = await runCli([
+      'create',
+      'demo-cli-skill',
+      '--description',
+      'End-to-end CLI skill test',
+      '--link',
+      'claude-code',
+      '--json',
+    ]);
+    const created = JSON.parse(createRes.stdout);
+    expect(created.linkedCount).toBe(1);
+
+    // 2. List as JSON
+    const lsRes = await runCli(['ls', '--json']);
+    const groups = JSON.parse(lsRes.stdout);
+    expect(groups).toHaveLength(1);
+    expect(groups[0].key).toBe('demo-cli-skill');
+    expect(groups[0].status).toBe('healthy');
+
+    // 3. Show detail
+    const showRes = await runCli(['show', 'demo-cli-skill', '--json']);
+    const detail = JSON.parse(showRes.stdout);
+    expect(detail.relatedInstallations).toHaveLength(2);
+
+    // 4. Sync as independent copy to cursor (creates identical duplicate)
+    await runCli(['sync', 'demo-cli-skill', '--to', 'cursor', '--mode', 'copy']);
+    const docDup = await runCli(['doctor', '--json']);
+    const docParsed = JSON.parse(docDup.stdout);
+    expect(docParsed.duplicates).toHaveLength(1);
+
+    // 5. Dedupe back to hub
+    await runCli(['dedupe', 'demo-cli-skill']);
+    const docAfter = await runCli(['doctor', '--json']);
+    expect(JSON.parse(docAfter.stdout).duplicates).toHaveLength(0);
+
+    // 6. Disable & re-enable in claude-code
+    await runCli(['disable', 'demo-cli-skill', '--agent', 'claude-code']);
+    const lsDisabled = await runCli(['ls', '--agent', 'claude-code', '--disabled', '--json']);
+    expect(JSON.parse(lsDisabled.stdout)).toHaveLength(1);
+
+    await runCli(['enable', 'demo-cli-skill', '--agent', 'claude-code']);
+    const lsAfterEnable = await runCli(['ls', '--agent', 'claude-code', '--disabled', '--json']);
+    expect(JSON.parse(lsAfterEnable.stdout)).toHaveLength(0);
+
+    // 7. Delete requires --yes; succeeds with --yes
+    await expect(
+      runCli(['delete', 'demo-cli-skill', '--agent', 'claude-code'])
+    ).rejects.toThrow();
+
+    const delRes = await runCli([
+      'delete',
+      'demo-cli-skill',
+      '--agent',
+      'claude-code',
+      '--yes',
+      '--json',
+    ]);
+    expect(JSON.parse(delRes.stdout).mode).toBe('unlinked');
+  });
+
+  it('manages custom sources and enforces doctor --strict exit code on errors', async () => {
+    // Create a broken skill (empty dir) in codex
+    await fs.mkdir(path.join(tempHome, '.codex/skills/empty-broken'), { recursive: true });
+    await expect(runCli(['doctor', '--strict'])).rejects.toThrow();
+
+    // Add & remove custom source
+    const customDir = path.join(tempHome, 'workspace-skills');
+    await fs.mkdir(customDir, { recursive: true });
+    await runCli(['sources', 'add', 'My Project', customDir]);
+
+    const listRes = await runCli(['sources', 'ls', '--json']);
+    const sources = JSON.parse(listRes.stdout) as Array<{ id: string; isCustom?: boolean }>;
+    const added = sources.find((s) => s.isCustom);
+    expect(added).toBeTruthy();
+
+    await runCli(['sources', 'remove', added!.id]);
+  });
+});
