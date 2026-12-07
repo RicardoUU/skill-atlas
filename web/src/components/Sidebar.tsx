@@ -3,7 +3,6 @@ import {
   Activity,
   FolderCog,
   Layers,
-  Plus,
   RefreshCw,
   ShieldAlert,
   Sparkles,
@@ -22,7 +21,6 @@ interface SidebarProps {
   onSelectView: (view: NavView) => void;
   onRefresh: () => void;
   onOpenSources: () => void;
-  onOpenCreate: () => void;
 }
 
 export function Sidebar({
@@ -32,7 +30,6 @@ export function Sidebar({
   onSelectView,
   onRefresh,
   onOpenSources,
-  onOpenCreate,
 }: SidebarProps) {
   const enabledSources = scan?.sources.filter((s) => s.enabled) ?? [];
 
@@ -119,16 +116,8 @@ export function Sidebar({
         </button>
       </div>
 
-      {/* Primary Action */}
-      <div className="px-4 pt-4 pb-2">
-        <button type="button" onClick={onOpenCreate} className="btn-primary w-full">
-          <Plus size={15} />
-          新建 Skill
-        </button>
-      </div>
-
       {/* Navigation Sections */}
-      <nav className="flex-1 overflow-y-auto px-3 py-3">
+      <nav className="flex-1 overflow-y-auto px-3 py-4">
         <div
           className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[1.2px]"
           style={{ color: 'var(--color-muted-soft)' }}

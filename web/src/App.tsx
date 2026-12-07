@@ -31,11 +31,7 @@ export function App() {
 
   // Modals
   const [sourcesOpen, setSourcesOpen] = useState(false);
-  const [editorState, setEditorState] = useState<
-    | { mode: 'create'; defaultSourceId?: string }
-    | { mode: 'edit'; detail: SkillDetailResponse }
-    | null
-  >(null);
+  const [editingDetail, setEditingDetail] = useState<SkillDetailResponse | null>(null);
   const [syncTarget, setSyncTarget] = useState<SkillInstallation | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SkillDetailResponse | null>(null);
 
@@ -80,13 +76,13 @@ export function App() {
       if (e.key !== 'Escape') return;
       if (deleteTarget) setDeleteTarget(null);
       else if (syncTarget) setSyncTarget(null);
-      else if (editorState) setEditorState(null);
+      else if (editingDetail) setEditingDetail(null);
       else if (sourcesOpen) setSourcesOpen(false);
       else if (selectedInstallId) setSelectedInstallId(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [deleteTarget, syncTarget, editorState, sourcesOpen, selectedInstallId]);
+  }, [deleteTarget, syncTarget, editingDetail, sourcesOpen, selectedInstallId]);
 
   const handleToggleSkill = async (inst: SkillInstallation, enable: boolean) => {
     try {
@@ -153,7 +149,6 @@ export function App() {
         onSelectView={setActiveView}
         onRefresh={fetchScan}
         onOpenSources={() => setSourcesOpen(true)}
-        onOpenCreate={() => setEditorState({ mode: 'create' })}
       />
 
       {/* Main Content Area */}
@@ -213,9 +208,6 @@ export function App() {
             onSelectInstallation={(inst) => setSelectedInstallId(inst.id)}
             onToggleSkill={handleToggleSkill}
             onOpenSync={(inst) => setSyncTarget(inst)}
-            onOpenCreate={(defaultSourceId) =>
-              setEditorState({ mode: 'create', defaultSourceId })
-            }
           />
         )}
       </main>
@@ -226,7 +218,7 @@ export function App() {
         refreshToken={refreshToken}
         onClose={() => setSelectedInstallId(null)}
         onSelectInstallation={(inst) => setSelectedInstallId(inst.id)}
-        onEdit={(detail) => setEditorState({ mode: 'edit', detail })}
+        onEdit={(detail) => setEditingDetail(detail)}
         onOpenSync={(inst) => setSyncTarget(inst)}
         onToggleSkill={handleToggleSkill}
         onDeleteSkill={(detail) => setDeleteTarget(detail)}
@@ -256,25 +248,13 @@ export function App() {
         />
       )}
 
-      {editorState && scan && (
+      {editingDetail && (
         <SkillEditorModal
-          mode={editorState.mode}
-          detail={editorState.mode === 'edit' ? editorState.detail : null}
-          defaultSourceId={editorState.mode === 'create' ? editorState.defaultSourceId : undefined}
-          sources={scan.sources}
-          onClose={() => setEditorState(null)}
+          detail={editingDetail}
+          onClose={() => setEditingDetail(null)}
           onSaveEdit={async (id, rawContent) => {
             await api.updateContent(id, rawContent);
             notify('已保存 SKILL.md');
-            await fetchScan();
-          }}
-          onCreate={async (payload) => {
-            const res = await api.createSkill(payload);
-            notify(
-              `已创建 Skill「${payload.folderName}」${
-                res.linkedCount > 0 ? `并软链至 ${res.linkedCount} 个 Agent` : ''
-              }`
-            );
             await fetchScan();
           }}
         />

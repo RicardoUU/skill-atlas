@@ -4,7 +4,6 @@ import path from 'node:path';
 import { promisify } from 'node:util';
 import type {
   AgentSource,
-  CreateSkillRequest,
   DedupeSkillRequest,
   SkillInstallation,
   SyncSkillRequest,
@@ -349,62 +348,6 @@ export async function dedupeSkillToHub(req: DedupeSkillRequest): Promise<{
     replacedCount,
     trashedBackups,
   };
-}
-
-export async function createSkill(req: CreateSkillRequest): Promise<{
-  entryPath: string;
-  linkedCount: number;
-}> {
-  const source = await findSourceOrThrow(req.sourceId);
-  if (source.readonly) {
-    throw new Error(`Source "${source.name}" is read-only.`);
-  }
-
-  const folderName = req.folderName.trim();
-  assertSafeFolderName(folderName);
-
-  const skillName = (req.name || folderName).trim();
-  const description = req.description.trim();
-  if (!description) {
-    throw new Error('Skill description is required.');
-  }
-
-  const destDir = path.join(source.path, folderName);
-  assertInsideRoot(source.path, destDir);
-
-  if (await entryExistsLstat(destDir)) {
-    throw new Error(`A skill named "${folderName}" already exists in ${source.displayPath}.`);
-  }
-
-  await fs.mkdir(destDir, { recursive: true });
-  const safeDesc = description.includes('\n') || description.includes(':')
-    ? `>-\n  ${description.replace(/\n/g, '\n  ')}`
-    : JSON.stringify(description);
-
-  const bodyContent = req.body.trim() || `# ${skillName}\n\nDescribe step-by-step instructions here.\n`;
-  const markdown = `---\nname: ${skillName}\ndescription: ${safeDesc}\n---\n\n${bodyContent}\n`;
-  await fs.writeFile(path.join(destDir, 'SKILL.md'), markdown, 'utf-8');
-
-  let linkedCount = 0;
-  if (Array.isArray(req.alsoLinkSourceIds) && req.alsoLinkSourceIds.length > 0) {
-    const allSources = await getAllSources();
-    const realCreated = await fs.realpath(destDir);
-    for (const targetId of req.alsoLinkSourceIds) {
-      if (targetId === source.id) continue;
-      const target = allSources.find((s) => s.id === targetId);
-      if (!target || target.readonly) continue;
-      const linkPath = path.join(target.path, folderName);
-      assertInsideRoot(target.path, linkPath);
-      if (await entryExistsLstat(linkPath)) continue;
-      await fs.mkdir(target.path, { recursive: true });
-      const realTargetDir = await fs.realpath(target.path);
-      const rel = path.relative(realTargetDir, realCreated);
-      await fs.symlink(rel, linkPath);
-      linkedCount += 1;
-    }
-  }
-
-  return { entryPath: destDir, linkedCount };
 }
 
 export async function updateSkillContent(installId: string, rawContent: string): Promise<{

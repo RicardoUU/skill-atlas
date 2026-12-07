@@ -6,7 +6,6 @@ import {
   setSourceEnabled,
 } from '../../server/config/store.js';
 import {
-  createSkill,
   dedupeSkillToHub,
   deleteSkill,
   syncSkill,
@@ -184,44 +183,6 @@ export async function runToggleCommand(
   console.log(
     `${pc.green('✓')} ${enable ? 'Enabled' : 'Disabled'} "${res.folderName}" in ${inst.sourceName}`
   );
-}
-
-export async function runCreateCommand(
-  folderName: string,
-  options: {
-    description: string;
-    source?: string;
-    link?: string;
-    body?: string;
-    json?: boolean;
-  }
-): Promise<void> {
-  const sourceId = options.source || 'universal-agents';
-  const alsoLinkSourceIds = options.link
-    ? options.link
-        .split(',')
-        .map((s) => s.trim())
-        .filter(Boolean)
-    : [];
-
-  const res = await createSkill({
-    sourceId,
-    folderName,
-    name: folderName,
-    description: options.description,
-    body: options.body || `# ${folderName}\n\n## Instructions\n\nDescribe workflow steps here.\n`,
-    alsoLinkSourceIds,
-  });
-
-  if (options.json) {
-    printJson(res);
-    return;
-  }
-
-  console.log(`${pc.green('✓')} Created skill at ${res.entryPath}`);
-  if (res.linkedCount > 0) {
-    console.log(`  Linked to ${res.linkedCount} additional agent(s).`);
-  }
 }
 
 export async function runDeleteCommand(

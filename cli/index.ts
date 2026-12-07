@@ -10,7 +10,6 @@ import {
   runShowCommand,
 } from './commands/inspect.js';
 import {
-  runCreateCommand,
   runDedupeCommand,
   runDeleteCommand,
   runSourcesAdd,
@@ -136,16 +135,6 @@ program
       await runToggleCommand(skill, true, opts);
     })
   );
-
-program
-  .command('create <folderName>')
-  .description('Create a new skill with valid SKILL.md frontmatter')
-  .requiredOption('-d, --description <text>', 'Skill description used by agents for discovery')
-  .option('-s, --source <sourceId>', 'Target writable source ID', 'universal-agents')
-  .option('--link <sources>', 'Comma-separated source IDs to also symlink into')
-  .option('--body <markdown>', 'Initial markdown body')
-  .option('--json', 'Output machine-readable JSON')
-  .action(wrapAction(runCreateCommand));
 
 program
   .command('delete <skill>')

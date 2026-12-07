@@ -6,7 +6,6 @@ import {
   FolderOpen,
   Link2,
   Lock,
-  Plus,
   Search,
   Share2,
 } from 'lucide-react';
@@ -20,7 +19,6 @@ interface AgentListViewProps {
   onSelectInstallation: (inst: SkillInstallation) => void;
   onToggleSkill: (inst: SkillInstallation, enable: boolean) => Promise<void>;
   onOpenSync: (inst: SkillInstallation) => void;
-  onOpenCreate: (defaultSourceId?: string) => void;
 }
 
 export function AgentListView({
@@ -30,7 +28,6 @@ export function AgentListView({
   onSelectInstallation,
   onToggleSkill,
   onOpenSync,
-  onOpenCreate,
 }: AgentListViewProps) {
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -39,8 +36,6 @@ export function AgentListView({
     () => scan.sources.filter((s) => s.enabled && s.agentGroup === agentGroup),
     [scan.sources, agentGroup]
   );
-
-  const writableSource = groupSources.find((s) => !s.readonly);
 
   const allInstallations = useMemo(() => {
     const sourceIds = new Set(groupSources.map((s) => s.id));
@@ -274,7 +269,7 @@ export function AgentListView({
         </div>
 
         <div className="flex items-center gap-2.5">
-          <div className="relative w-[220px]">
+          <div className="relative w-[240px]">
             <Search
               size={14}
               className="pointer-events-none absolute top-1/2 left-3 -translate-y-1/2"
@@ -285,19 +280,9 @@ export function AgentListView({
               value={query}
               onChange={(e) => setQuery(e.target.value)}
               placeholder="过滤当前工具..."
-              className="input-warm w-full pl-8"
+              className="input-warm w-full pl-9"
             />
           </div>
-          {writableSource && (
-            <button
-              type="button"
-              onClick={() => onOpenCreate(writableSource.id)}
-              className="btn-primary shrink-0"
-            >
-              <Plus size={15} />
-              在此新建
-            </button>
-          )}
         </div>
       </div>
 

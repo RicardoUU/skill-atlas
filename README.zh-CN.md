@@ -97,9 +97,6 @@ skill-atlas dedupe figma-to-code --canonical universal-agents
 skill-atlas disable code-review --agent cursor
 skill-atlas enable code-review --agent cursor
 
-# 新建标准 Skill（支持创建时直接软链到多个 Agent）
-skill-atlas create api-audit -d "Audit REST API endpoints for consistency" --link claude-code,cursor
-
 # 安全删除（需显式 --yes；软链仅解除链接，实体目录移入 trash 备份）
 skill-atlas delete code-review --agent cursor --yes
 

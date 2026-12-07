@@ -44,19 +44,16 @@ describe('skill-atlas CLI end-to-end', () => {
     expect(overview.stdout).toContain('Unique skills:');
   });
 
-  it('runs create -> ls -> show -> sync -> disable -> enable -> dedupe -> delete lifecycle', async () => {
-    // 1. Create in hub + symlink to claude-code
-    const createRes = await runCli([
-      'create',
-      'demo-cli-skill',
-      '--description',
-      'End-to-end CLI skill test',
-      '--link',
-      'claude-code',
-      '--json',
-    ]);
-    const created = JSON.parse(createRes.stdout);
-    expect(created.linkedCount).toBe(1);
+  it('runs ls -> show -> sync -> disable -> enable -> dedupe -> delete lifecycle', async () => {
+    // 1. Seed a skill in hub and sync via symlink to claude-code
+    const hubSkillDir = path.join(tempHome, '.agents/skills/demo-cli-skill');
+    await fs.mkdir(hubSkillDir, { recursive: true });
+    await fs.writeFile(
+      path.join(hubSkillDir, 'SKILL.md'),
+      `---\nname: demo-cli-skill\ndescription: End-to-end CLI skill test\n---\n\n# Demo\n`,
+      'utf-8'
+    );
+    await runCli(['sync', 'demo-cli-skill', '--to', 'claude-code']);
 
     // 2. List as JSON
     const lsRes = await runCli(['ls', '--json']);

@@ -97,9 +97,6 @@ skill-atlas dedupe figma-to-code --canonical universal-agents
 skill-atlas disable code-review --agent cursor
 skill-atlas enable code-review --agent cursor
 
-# Scaffold a new skill (optionally symlinking to agents immediately)
-skill-atlas create api-audit -d "Audit REST API endpoints for consistency" --link claude-code,cursor
-
 # Safely remove a symlink or trash a physical directory (requires --yes)
 skill-atlas delete code-review --agent cursor --yes
 

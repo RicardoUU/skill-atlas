@@ -3,7 +3,6 @@ import os from 'node:os';
 import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 import {
-  createSkill,
   dedupeSkillToHub,
   deleteSkill,
   syncSkill,
@@ -36,16 +35,15 @@ describe('safe skill manager operations', () => {
     await fs.rm(tempHome, { recursive: true, force: true });
   });
 
-  it('creates a skill in hub and symlinks it to target agents, then edits it', async () => {
-    const res = await createSkill({
-      sourceId: 'universal-agents',
-      folderName: 'my-helper',
-      name: 'my-helper',
-      description: 'Helpful workflow skill',
-      body: '# My Helper\n\nStep 1.',
-      alsoLinkSourceIds: ['claude-code', 'cursor'],
-    });
-    expect(res.linkedCount).toBe(2);
+  it('updates SKILL.md content across a hub skill shared via symlinks', async () => {
+    const hub = path.join(tempHome, '.agents/skills');
+    const claude = path.join(tempHome, '.claude/skills');
+    const cursor = path.join(tempHome, '.cursor/skills');
+    await writeSkill(path.join(hub, 'my-helper'), 'my-helper', 'Helpful workflow skill');
+    await fs.mkdir(claude, { recursive: true });
+    await fs.mkdir(cursor, { recursive: true });
+    await fs.symlink('../../.agents/skills/my-helper', path.join(claude, 'my-helper'));
+    await fs.symlink('../../.agents/skills/my-helper', path.join(cursor, 'my-helper'));
 
     const scan1 = await scanAllSkills();
     const group = scan1.groups.find((g) => g.key === 'my-helper');

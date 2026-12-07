@@ -1,6 +1,5 @@
 import type {
   AgentSource,
-  CreateSkillRequest,
   CustomSourceInput,
   DedupeSkillRequest,
   ScanResult,
@@ -39,13 +38,6 @@ export const api = {
     return request(
       `/api/skills/file?id=${encodeURIComponent(installId)}&relPath=${encodeURIComponent(relPath)}`
     );
-  },
-
-  createSkill(payload: CreateSkillRequest): Promise<{ entryPath: string; linkedCount: number }> {
-    return request('/api/skills', {
-      method: 'POST',
-      body: JSON.stringify(payload),
-    });
   },
 
   updateContent(installId: string, rawContent: string): Promise<{ savedPath: string }> {

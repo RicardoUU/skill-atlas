@@ -1,6 +1,6 @@
 import { Router } from 'express';
-import type { CreateSkillRequest, UpdateSkillContentRequest } from '../../shared/types.js';
-import { createSkill, deleteSkill, updateSkillContent } from '../services/manager.js';
+import type { UpdateSkillContentRequest } from '../../shared/types.js';
+import { deleteSkill, updateSkillContent } from '../services/manager.js';
 import { getSkillDetail, readSkillFile, scanAllSkills } from '../services/scanner.js';
 
 export const skillsRouter = Router();
@@ -38,16 +38,6 @@ skillsRouter.get('/skills/file', async (req, res, next) => {
     }
     const file = await readSkillFile(id, relPath);
     res.json(file);
-  } catch (err) {
-    next(err);
-  }
-});
-
-skillsRouter.post('/skills', async (req, res, next) => {
-  try {
-    const body = req.body as CreateSkillRequest;
-    const created = await createSkill(body);
-    res.status(201).json(created);
   } catch (err) {
     next(err);
   }

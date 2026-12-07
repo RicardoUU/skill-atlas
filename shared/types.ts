@@ -145,15 +145,6 @@ export interface DedupeSkillRequest {
   targetInstallIds: string[];
 }
 
-export interface CreateSkillRequest {
-  sourceId: string;
-  folderName: string;
-  name: string;
-  description: string;
-  body: string;
-  alsoLinkSourceIds?: string[];
-}
-
 export interface UpdateSkillContentRequest {
   installId: string;
   rawContent: string;
