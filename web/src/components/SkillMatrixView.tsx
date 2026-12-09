@@ -9,6 +9,7 @@ import {
   Sparkles,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import { StatusPill } from './BrandMark';
 import { OverviewStats } from './OverviewStats';
 
@@ -29,6 +30,7 @@ export function SkillMatrixView({
   onOpenSync,
   onJumpDiagnostics,
 }: SkillMatrixViewProps) {
+  const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<FilterTab>('all');
 
@@ -92,11 +94,11 @@ export function SkillMatrixView({
           className="text-[12px] font-medium uppercase tracking-[1.4px]"
           style={{ color: 'var(--color-muted)' }}
         >
-          UNIFIED CATALOG
+          {t.catalogEyebrow}
         </div>
-        <h1 className="font-display text-[36px] leading-[1.12]">本地 Skill 统一目录</h1>
+        <h1 className="font-display text-[36px] leading-[1.12]">{t.catalogTitle}</h1>
         <p className="max-w-2xl text-[14.5px]" style={{ color: 'var(--color-muted)' }}>
-          按 Skill 聚合展示本机各 Agent 工具的安装分布、软链接拓扑与版本一致性。点击任意 Agent 胶囊可查看该实例详情与管理操作。
+          {t.catalogSubtitle}
         </p>
       </header>
 
@@ -108,11 +110,11 @@ export function SkillMatrixView({
         <div className="flex flex-wrap items-center gap-1.5">
           {(
             [
-              ['all', `全部 (${counts.all})`],
-              ['issues', `需关注 (${counts.issues})`],
-              ['hub', `中央仓库 (${counts.hub})`],
-              ['agent-only', `仅局部安装 (${counts.agentOnly})`],
-              ['builtin', `内置 / 插件 (${counts.builtin})`],
+              ['all', t.tabAll(counts.all)],
+              ['issues', t.tabIssues(counts.issues)],
+              ['hub', t.tabHub(counts.hub)],
+              ['agent-only', t.tabAgentOnly(counts.agentOnly)],
+              ['builtin', t.tabBuiltin(counts.builtin)],
             ] as Array<[FilterTab, string]>
           ).map(([id, label]) => {
             const active = tab === id;
@@ -121,7 +123,7 @@ export function SkillMatrixView({
                 key={id}
                 type="button"
                 onClick={() => setTab(id)}
-                className="rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors"
+                className="rounded-lg px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer"
                 style={{
                   backgroundColor: active ? 'var(--color-surface-card)' : 'transparent',
                   color: active ? 'var(--color-ink)' : 'var(--color-muted)',
@@ -143,7 +145,7 @@ export function SkillMatrixView({
             type="text"
             value={query}
             onChange={(e) => setQuery(e.target.value)}
-            placeholder="搜索 Skill 名称、描述或 Agent..."
+            placeholder={t.searchCatalogPlaceholder}
             className="input-warm w-full pl-9"
           />
         </div>
@@ -159,27 +161,27 @@ export function SkillMatrixView({
         }}
       >
         <span className="font-medium" style={{ color: 'var(--color-body-strong)' }}>
-          安装图例：
+          {t.legendLabel}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Sparkles size={12} style={{ color: 'var(--color-primary)' }} />
-          中央源 (~/.agents)
+          {t.legendHub}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Link2 size={12} style={{ color: 'var(--color-accent-teal)' }} />
-          软链接共享
+          {t.legendSymlink}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <FolderOpen size={12} style={{ color: 'var(--color-body-strong)' }} />
-          独立实体目录
+          {t.legendDirectory}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <Lock size={12} style={{ color: 'var(--color-muted-soft)' }} />
-          内置 / 插件（只读）
+          {t.legendReadonly}
         </span>
         <span className="inline-flex items-center gap-1.5">
           <EyeOff size={12} style={{ color: 'var(--color-muted-soft)' }} />
-          已停用
+          {t.legendDisabled}
         </span>
       </div>
 
@@ -192,9 +194,9 @@ export function SkillMatrixView({
             borderColor: 'var(--color-hairline)',
           }}
         >
-          <div className="font-display text-[22px]">没有匹配的 Skill</div>
+          <div className="font-display text-[22px]">{t.emptyCatalogTitle}</div>
           <p className="mt-1 text-[13.5px]" style={{ color: 'var(--color-muted)' }}>
-            尝试清空搜索关键词或切换筛选标签。
+            {t.emptyCatalogDesc}
           </p>
         </div>
       ) : (
@@ -234,7 +236,7 @@ export function SkillMatrixView({
                         className="text-[11.5px]"
                         style={{ color: 'var(--color-muted)' }}
                       >
-                        {group.uniqueRealPaths.length} 个独立目录
+                        {t.distinctDirs(group.uniqueRealPaths.length)}
                       </span>
                     )}
                   </div>
@@ -243,7 +245,7 @@ export function SkillMatrixView({
                     className="mt-1.5 line-clamp-2 text-[13.5px] leading-[1.55]"
                     style={{ color: 'var(--color-muted)' }}
                   >
-                    {group.description || '（无描述或缺少 SKILL.md）'}
+                    {group.description || t.noDescription}
                   </p>
 
                   {/* Agent Installation Capsules */}
@@ -259,7 +261,7 @@ export function SkillMatrixView({
                             onSelectInstallation(inst);
                           }}
                           title={`${inst.sourceName} · ${inst.entryPath}`}
-                          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium transition-colors"
+                          className="inline-flex items-center gap-1.5 rounded-full border px-2.5 py-0.5 text-[12px] font-medium transition-colors cursor-pointer"
                           style={{
                             backgroundColor: activePill
                               ? 'var(--color-surface-dark)'
@@ -288,9 +290,7 @@ export function SkillMatrixView({
                           ) : inst.sourceKind === 'hub' ? (
                             <Sparkles
                               size={11}
-                              style={{
-                                color: activePill ? 'var(--color-primary)' : 'var(--color-primary)',
-                              }}
+                              style={{ color: 'var(--color-primary)' }}
                             />
                           ) : inst.isSymlink ? (
                             <Link2
@@ -333,7 +333,7 @@ export function SkillMatrixView({
                       className="btn-secondary btn-sm opacity-90 group-hover:opacity-100"
                     >
                       <Share2 size={13} />
-                      分发
+                      {t.actionSync}
                     </button>
                   )}
                 </div>

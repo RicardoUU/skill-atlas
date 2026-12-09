@@ -9,6 +9,8 @@ import {
   Trash2,
 } from 'lucide-react';
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
+import { formatDiagnosticIssue } from '../i18n/translations';
 import { formatRelativeDate } from './BrandMark';
 
 interface DiagnosticsViewProps {
@@ -24,6 +26,7 @@ export function DiagnosticsView({
   onDedupeToHub,
   onDeleteInstallation,
 }: DiagnosticsViewProps) {
+  const { lang, t, locale } = useI18n();
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [selectedCanonical, setSelectedCanonical] = useState<Record<string, string>>({});
 
@@ -70,12 +73,13 @@ export function DiagnosticsView({
           className="text-[12px] font-medium uppercase tracking-[1.4px]"
           style={{ color: 'var(--color-muted)' }}
         >
-          HEALTH & GOVERNANCE
+          {t.diagEyebrow}
         </div>
-        <h1 className="font-display text-[36px] leading-[1.12]">健康检查与冲突诊断</h1>
+        <h1 className="font-display text-[36px] leading-[1.12]">{t.diagTitle}</h1>
         <p className="max-w-2xl text-[14.5px]" style={{ color: 'var(--color-muted)' }}>
-          自动检测跨 Agent 的内容漂移、重复实体副本、失效软链接与 Frontmatter 规范异常。所有归档与清理均会先备份至{' '}
-          <code className="font-mono-code text-[12.5px]">~/.skill-manager/trash</code>。
+          {t.diagSubtitlePrefix}
+          <code className="font-mono-code text-[12.5px]">~/.skill-manager/trash</code>
+          {t.diagSubtitleSuffix}
         </p>
       </header>
 
@@ -85,9 +89,9 @@ export function DiagnosticsView({
           style={{ backgroundColor: 'var(--color-surface-card)' }}
         >
           <CheckCircle2 size={36} style={{ color: 'var(--color-success)' }} />
-          <h2 className="font-display mt-3 text-[26px]">本机 Skill 状态非常健康</h2>
+          <h2 className="font-display mt-3 text-[26px]">{t.diagAllHealthyTitle}</h2>
           <p className="mt-1 text-[14px]" style={{ color: 'var(--color-muted)' }}>
-            未发现版本冲突、重复实体副本、失效软链接或 Frontmatter 错误。
+            {t.diagAllHealthyDesc}
           </p>
         </div>
       )}
@@ -97,11 +101,14 @@ export function DiagnosticsView({
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <AlertTriangle size={17} style={{ color: 'var(--color-error)' }} />
-            <h2 className="font-display text-[24px]">内容冲突与版本漂移 ({conflictGroups.length})</h2>
+            <h2 className="font-display text-[24px]">
+              {t.diagConflictsHeading(conflictGroups.length)}
+            </h2>
           </div>
           <p className="text-[13.5px]" style={{ color: 'var(--color-muted)' }}>
-            以下 Skill 在多个 Agent 中存在独立实体副本，且文件内容哈希不一致。请选择一个作为基准版本统一归档至{' '}
-            <code className="font-mono-code">~/.agents/skills</code>，其余副本将自动备份后转为软链接。
+            {t.diagConflictsDescPrefix}
+            <code className="font-mono-code">~/.agents/skills</code>
+            {t.diagConflictsDescSuffix}
           </p>
 
           <div className="space-y-4">
@@ -127,7 +134,7 @@ export function DiagnosticsView({
                         {group.displayName}
                       </div>
                       <div className="mt-0.5 text-[12.5px]" style={{ color: 'var(--color-error)' }}>
-                        发现 {copies.length} 份独立实体副本，存在 {group.uniqueContentHashes.length} 种不同内容版本
+                        {t.diagConflictMeta(copies.length, group.uniqueContentHashes.length)}
                       </div>
                     </div>
                     <button
@@ -137,7 +144,7 @@ export function DiagnosticsView({
                       className="btn-primary btn-sm"
                     >
                       <FolderGit2 size={13.5} />
-                      {busyKey === group.key ? '正在归档...' : '以选中版本为准，统一软链'}
+                      {busyKey === group.key ? t.diagUnifying : t.diagUnifySelected}
                     </button>
                   </div>
 
@@ -184,10 +191,10 @@ export function DiagnosticsView({
                                 e.stopPropagation();
                                 onSelectInstallation(copy);
                               }}
-                              className="inline-flex items-center gap-1 text-[12px]"
+                              className="inline-flex items-center gap-1 text-[12px] cursor-pointer"
                               style={{ color: 'var(--color-primary)' }}
                             >
-                              预览 <ExternalLink size={11} />
+                              {t.diagPreview} <ExternalLink size={11} />
                             </button>
                           </div>
                           <div
@@ -201,8 +208,10 @@ export function DiagnosticsView({
                             style={{ color: 'var(--color-muted-soft)' }}
                           >
                             <span className="font-mono-code whitespace-nowrap">hash: {copy.contentHash}</span>
-                            <span className="whitespace-nowrap">{copy.fileCount} 文件</span>
-                            <span className="whitespace-nowrap">更新: {formatRelativeDate(copy.updatedAt)}</span>
+                            <span className="whitespace-nowrap">{t.filesCount(copy.fileCount)}</span>
+                            <span className="whitespace-nowrap">
+                              {t.diagUpdatedShort(formatRelativeDate(copy.updatedAt, locale))}
+                            </span>
                           </div>
                         </div>
                       );
@@ -220,11 +229,14 @@ export function DiagnosticsView({
         <section className="space-y-3">
           <div className="flex items-center gap-2">
             <CopyCheck size={17} style={{ color: 'var(--color-warning)' }} />
-            <h2 className="font-display text-[24px]">内容完全相同的重复副本 ({duplicateGroups.length})</h2>
+            <h2 className="font-display text-[24px]">
+              {t.diagDuplicatesHeading(duplicateGroups.length)}
+            </h2>
           </div>
           <p className="text-[13.5px]" style={{ color: 'var(--color-muted)' }}>
-            以下 Skill 在多个 Agent 下各有一份内容完全一致的物理拷贝。推荐一键归档到{' '}
-            <code className="font-mono-code">~/.agents/skills</code> 并改为软链接，避免后续修改不同步。
+            {t.diagDuplicatesDescPrefix}
+            <code className="font-mono-code">~/.agents/skills</code>
+            {t.diagDuplicatesDescSuffix}
           </p>
 
           <div className="space-y-3">
@@ -254,7 +266,7 @@ export function DiagnosticsView({
                           key={c.id}
                           type="button"
                           onClick={() => onSelectInstallation(c)}
-                          className="rounded-full border px-2.5 py-0.5 text-[12px]"
+                          className="rounded-full border px-2.5 py-0.5 text-[12px] cursor-pointer"
                           style={{
                             backgroundColor: 'var(--color-canvas)',
                             borderColor: 'var(--color-hairline)',
@@ -274,7 +286,7 @@ export function DiagnosticsView({
                     className="btn-primary btn-sm shrink-0"
                   >
                     <Link2 size={13.5} />
-                    {busyKey === group.key ? '正在归档...' : '归档到 ~/.agents 并转为软链'}
+                    {busyKey === group.key ? t.diagUnifying : t.diagDedupeBtn}
                   </button>
                 </div>
               );
@@ -287,7 +299,7 @@ export function DiagnosticsView({
       {installationIssues.length > 0 && (
         <section className="space-y-3">
           <h2 className="font-display text-[24px]">
-            目录结构与 Frontmatter 规范提醒 ({installationIssues.length})
+            {t.diagIssuesHeading(installationIssues.length)}
           </h2>
 
           <div
@@ -333,7 +345,7 @@ export function DiagnosticsView({
                               : '#8f640d',
                         }}
                       >
-                        • {iss.message}
+                        • {formatDiagnosticIssue(iss, inst, lang)}
                       </div>
                     ))}
                   </div>
@@ -351,7 +363,7 @@ export function DiagnosticsView({
                     onClick={() => onSelectInstallation(inst)}
                     className="btn-secondary btn-sm"
                   >
-                    查看详情
+                    {t.diagViewDetail}
                   </button>
                   {!inst.readonly && (inst.brokenSymlink || !inst.hasSkillMd) && (
                     <button
@@ -360,7 +372,7 @@ export function DiagnosticsView({
                       className="btn-danger btn-sm"
                     >
                       <Trash2 size={12.5} />
-                      安全清理
+                      {t.diagSafeClean}
                     </button>
                   )}
                 </div>

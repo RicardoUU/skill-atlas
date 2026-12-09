@@ -15,8 +15,10 @@ import { SkillEditorModal } from './components/SkillEditorModal';
 import { SkillMatrixView } from './components/SkillMatrixView';
 import { SourcesModal } from './components/SourcesModal';
 import { SyncModal } from './components/SyncModal';
+import { useI18n } from './i18n/I18nContext';
 
 export function App() {
+  const { t } = useI18n();
   const [scan, setScan] = useState<ScanResult | null>(null);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -44,8 +46,8 @@ export function App() {
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 3500);
-    return () => clearTimeout(t);
+    const timer = setTimeout(() => setToast(null), 3500);
+    return () => clearTimeout(timer);
   }, [toast]);
 
   const fetchScan = useCallback(async () => {
@@ -55,7 +57,6 @@ export function App() {
       const res = await api.scan();
       setScan(res);
       setRefreshToken((n) => n + 1);
-      // Clear selectedInstallId if it no longer exists after mutation
       setSelectedInstallId((current) =>
         current && res.installations.some((i) => i.id === current) ? current : null
       );
@@ -87,10 +88,10 @@ export function App() {
   const handleToggleSkill = async (inst: SkillInstallation, enable: boolean) => {
     try {
       await api.toggleSkill(inst.id, enable);
-      notify(enable ? `已恢复启用 ${inst.folderName}` : `已停用 ${inst.folderName}`);
+      notify(enable ? t.toastEnabled(inst.folderName) : t.toastDisabled(inst.folderName));
       await fetchScan();
     } catch (err) {
-      notify(err instanceof Error ? err.message : '操作失败');
+      notify(err instanceof Error ? err.message : t.toastOpFailed);
     }
   };
 
@@ -103,17 +104,17 @@ export function App() {
     const res = await api.syncSkill(payload);
     const created = res.applied.filter((a) => a.action === 'created' || a.action === 'overwritten').length;
     const skipped = res.applied.filter((a) => a.action === 'skipped').length;
-    notify(`分发完成：成功 ${created} 个${skipped > 0 ? `，跳过 ${skipped} 个` : ''}`);
+    notify(t.toastSyncDone(created, skipped));
     await fetchScan();
   };
 
   const handleDedupe = async (canonicalInstallId: string, targetInstallIds: string[]) => {
     try {
       const res = await api.dedupeSkill({ canonicalInstallId, targetInstallIds });
-      notify(`已归档至 ~/.agents/skills，并将 ${res.replacedCount} 处副本转为软链接`);
+      notify(t.toastDedupeDone(res.replacedCount));
       await fetchScan();
     } catch (err) {
-      notify(err instanceof Error ? err.message : '归档失败');
+      notify(err instanceof Error ? err.message : t.toastDedupeFailed);
     }
   };
 
@@ -122,17 +123,13 @@ export function App() {
       const detail = await api.getDetail(inst.id);
       setDeleteTarget(detail);
     } catch (err) {
-      notify(err instanceof Error ? err.message : '无法加载删除确认信息');
+      notify(err instanceof Error ? err.message : t.toastDeleteLoadFailed);
     }
   };
 
   const handleConfirmDelete = async (installId: string) => {
     const res = await api.deleteSkill(installId);
-    notify(
-      res.mode === 'unlinked'
-        ? '已移除软链接（源文件未受影响）'
-        : '已安全移入 ~/.skill-manager/trash/'
-    );
+    notify(res.mode === 'unlinked' ? t.toastUnlinked : t.toastTrashed);
     setSelectedInstallId(null);
     await fetchScan();
   };
@@ -162,10 +159,10 @@ export function App() {
               color: '#a83333',
             }}
           >
-            <div className="font-display text-[22px]">无法连接到本地扫描服务</div>
+            <div className="font-display text-[22px]">{t.appConnectErrorTitle}</div>
             <p className="mt-1 text-[13.5px]">{loadError}</p>
             <button type="button" onClick={fetchScan} className="btn-secondary btn-sm mt-3">
-              重试连接
+              {t.appRetry}
             </button>
           </div>
         )}
@@ -173,9 +170,9 @@ export function App() {
         {!scan && loading && !loadError && (
           <div className="flex h-full items-center justify-center">
             <div className="text-center">
-              <div className="font-display text-[28px]">正在扫描本机 Agent Skills...</div>
+              <div className="font-display text-[28px]">{t.appScanningTitle}</div>
               <p className="mt-1 text-[13.5px]" style={{ color: 'var(--color-muted)' }}>
-                解析软链接拓扑、Frontmatter 与文件摘要
+                {t.appScanningSubtitle}
               </p>
             </div>
           </div>
@@ -232,17 +229,17 @@ export function App() {
           onClose={() => setSourcesOpen(false)}
           onToggleSource={async (id, enabled) => {
             await api.setSourceEnabled(id, enabled);
-            notify(enabled ? '已启用该数据源' : '已隐藏该数据源');
+            notify(enabled ? t.toastSourceEnabled : t.toastSourceDisabled);
             await fetchScan();
           }}
           onAddCustomSource={async (input) => {
             await api.addCustomSource(input);
-            notify(`已添加数据源「${input.name}」`);
+            notify(t.toastSourceAdded(input.name));
             await fetchScan();
           }}
           onRemoveCustomSource={async (id) => {
             await api.removeCustomSource(id);
-            notify('已移除自定义数据源');
+            notify(t.toastSourceRemoved);
             await fetchScan();
           }}
         />
@@ -254,7 +251,7 @@ export function App() {
           onClose={() => setEditingDetail(null)}
           onSaveEdit={async (id, rawContent) => {
             await api.updateContent(id, rawContent);
-            notify('已保存 SKILL.md');
+            notify(t.toastSaved);
             await fetchScan();
           }}
         />
@@ -278,7 +275,7 @@ export function App() {
         />
       )}
 
-      {/* Dark Floating Toast (DESIGN.md surface-dark floating chrome) */}
+      {/* Dark Floating Toast */}
       {toast && (
         <div
           className="fixed right-6 bottom-6 z-50 flex items-center gap-2.5 rounded-xl px-4 py-3 text-[13.5px] shadow-md"
@@ -292,7 +289,7 @@ export function App() {
           <button
             type="button"
             onClick={() => setToast(null)}
-            className="ml-1 opacity-70 hover:opacity-100"
+            className="ml-1 opacity-70 hover:opacity-100 cursor-pointer"
           >
             <X size={13} />
           </button>

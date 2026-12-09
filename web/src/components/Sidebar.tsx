@@ -2,11 +2,13 @@ import type { AgentSource, ScanResult } from '@shared/types';
 import {
   Activity,
   FolderCog,
+  Languages,
   Layers,
   RefreshCw,
   ShieldAlert,
   Sparkles,
 } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 import { SpikeMark } from './BrandMark';
 
 export type NavView =
@@ -31,6 +33,7 @@ export function Sidebar({
   onRefresh,
   onOpenSources,
 }: SidebarProps) {
+  const { lang, setLang, t, locale } = useI18n();
   const enabledSources = scan?.sources.filter((s) => s.enabled) ?? [];
 
   // Aggregate enabled sources by agentGroup
@@ -82,38 +85,58 @@ export function Sidebar({
     >
       {/* Brand Wordmark */}
       <div
-        className="flex items-center justify-between border-b px-5 py-4"
+        className="flex items-center justify-between border-b px-4 py-4"
         style={{ borderColor: 'var(--color-hairline)' }}
       >
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-2.5 min-w-0">
           <span
-            className="flex h-8 w-8 items-center justify-center rounded-lg"
+            className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg"
             style={{ backgroundColor: 'var(--color-surface-card)', color: 'var(--color-ink)' }}
           >
             <SpikeMark size={17} />
           </span>
-          <div>
+          <div className="min-w-0">
             <div className="font-display text-[21px] leading-none tracking-[-0.02em]">
               Skill Atlas
             </div>
-            <div className="mt-0.5 text-[11px]" style={{ color: 'var(--color-muted)' }}>
-              Local Agent Skills
+            <div className="mt-0.5 truncate text-[11px]" style={{ color: 'var(--color-muted)' }}>
+              {t.brandSubtitle}
             </div>
           </div>
         </div>
-        <button
-          type="button"
-          onClick={onRefresh}
-          title="重新扫描本机目录"
-          className="flex h-8 w-8 items-center justify-center rounded-full border transition-colors"
-          style={{
-            backgroundColor: 'var(--color-canvas)',
-            borderColor: 'var(--color-hairline)',
-            color: 'var(--color-ink)',
-          }}
-        >
-          <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
-        </button>
+
+        <div className="flex items-center gap-1.5 shrink-0">
+          <button
+            type="button"
+            onClick={() => setLang(lang === 'zh' ? 'en' : 'zh')}
+            title={t.langSwitchTooltip}
+            aria-label={t.langSwitchTooltip}
+            className="inline-flex h-8 items-center gap-1 rounded-full border px-2.5 text-[11.5px] font-medium transition-colors cursor-pointer"
+            style={{
+              backgroundColor: 'var(--color-canvas)',
+              borderColor: 'var(--color-hairline)',
+              color: 'var(--color-ink)',
+            }}
+          >
+            <Languages size={12.5} style={{ color: 'var(--color-primary)' }} />
+            <span>{lang === 'zh' ? 'EN' : '中'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={onRefresh}
+            title={t.refreshTooltip}
+            aria-label={t.refreshTooltip}
+            className="flex h-8 w-8 items-center justify-center rounded-full border transition-colors cursor-pointer"
+            style={{
+              backgroundColor: 'var(--color-canvas)',
+              borderColor: 'var(--color-hairline)',
+              color: 'var(--color-ink)',
+            }}
+          >
+            <RefreshCw size={14} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </div>
       </div>
 
       {/* Navigation Sections */}
@@ -122,13 +145,13 @@ export function Sidebar({
           className="mb-1.5 px-2.5 text-[11px] font-medium uppercase tracking-[1.2px]"
           style={{ color: 'var(--color-muted-soft)' }}
         >
-          全局视角
+          {t.navGlobal}
         </div>
         <div className="space-y-1">
           <button
             type="button"
             onClick={() => onSelectView({ type: 'matrix' })}
-            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors"
+            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors cursor-pointer"
             style={{
               backgroundColor:
                 activeView.type === 'matrix' ? 'var(--color-surface-card)' : 'transparent',
@@ -143,7 +166,7 @@ export function Sidebar({
                     activeView.type === 'matrix' ? 'var(--color-primary)' : 'var(--color-muted)',
                 }}
               />
-              统一目录
+              {t.navCatalog}
             </span>
             <span
               className="rounded-full px-2 py-0.5 text-[11.5px]"
@@ -162,7 +185,7 @@ export function Sidebar({
           <button
             type="button"
             onClick={() => onSelectView({ type: 'diagnostics' })}
-            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors"
+            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors cursor-pointer"
             style={{
               backgroundColor:
                 activeView.type === 'diagnostics' ? 'var(--color-surface-card)' : 'transparent',
@@ -181,7 +204,7 @@ export function Sidebar({
                         : 'var(--color-muted)',
                 }}
               />
-              健康与诊断
+              {t.navDiagnostics}
             </span>
             {issueCount > 0 ? (
               <span
@@ -198,7 +221,7 @@ export function Sidebar({
                 className="rounded-full px-2 py-0.5 text-[11.5px]"
                 style={{ backgroundColor: '#e9f3ec', color: '#2f6d40' }}
               >
-                正常
+                {t.navHealthyBadge}
               </span>
             )}
           </button>
@@ -209,7 +232,7 @@ export function Sidebar({
           className="mt-6 mb-1.5 flex items-center justify-between px-2.5 text-[11px] font-medium uppercase tracking-[1.2px]"
           style={{ color: 'var(--color-muted-soft)' }}
         >
-          <span>本地 Agent 工具</span>
+          <span>{t.navAgents}</span>
           <span>{agentGroups.length}</span>
         </div>
 
@@ -222,7 +245,7 @@ export function Sidebar({
                 key={item.agentGroup}
                 type="button"
                 onClick={() => onSelectView({ type: 'agent', agentGroup: item.agentGroup })}
-                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors"
+                className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors cursor-pointer"
                 style={{
                   backgroundColor: isActive ? 'var(--color-surface-card)' : 'transparent',
                   color: isActive ? 'var(--color-ink)' : 'var(--color-body)',
@@ -256,7 +279,7 @@ export function Sidebar({
                         backgroundColor: 'var(--color-hairline)',
                         color: 'var(--color-muted)',
                       }}
-                      title={`${item.disabledCount} 个已禁用`}
+                      title={t.navDisabledCount(item.disabledCount)}
                     >
                       -{item.disabledCount}
                     </span>
@@ -291,7 +314,7 @@ export function Sidebar({
         >
           <span className="flex items-center gap-2">
             <FolderCog size={14} style={{ color: 'var(--color-muted)' }} />
-            数据源管理
+            {t.navSources}
           </span>
           <span className="text-[11.5px]" style={{ color: 'var(--color-muted)' }}>
             {enabledSources.length}/{scan?.sources.length ?? 0}
@@ -303,7 +326,7 @@ export function Sidebar({
             style={{ color: 'var(--color-muted-soft)' }}
           >
             <Activity size={11} />
-            上次扫描 {new Date(scan.scannedAt).toLocaleTimeString('zh-CN')}
+            {t.lastScan(new Date(scan.scannedAt).toLocaleTimeString(locale))}
           </div>
         )}
       </div>

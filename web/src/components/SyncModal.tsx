@@ -1,6 +1,7 @@
 import type { AgentSource, SkillInstallation } from '@shared/types';
 import { Copy, Link2, Share2, X } from 'lucide-react';
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface SyncModalProps {
   installation: SkillInstallation;
@@ -22,6 +23,7 @@ export function SyncModal({
   onClose,
   onSync,
 }: SyncModalProps) {
+  const { t } = useI18n();
   const candidates = sources.filter(
     (s) => s.enabled && !s.readonly && s.id !== installation.sourceId
   );
@@ -85,15 +87,15 @@ export function SyncModal({
           }}
         >
           <div>
-            <h2 className="font-display text-[24px] leading-tight">分发 Skill 到其他 Agent</h2>
+            <h2 className="font-display text-[24px] leading-tight">{t.syncTitle}</h2>
             <p className="font-mono-code mt-0.5 text-[12px]" style={{ color: 'var(--color-muted)' }}>
-              {installation.folderName} · 来自 {installation.sourceName}
+              {t.syncSubtitle(installation.folderName, installation.sourceName)}
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full border"
+            className="flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer"
             style={{
               backgroundColor: 'var(--color-canvas)',
               borderColor: 'var(--color-hairline)',
@@ -123,7 +125,7 @@ export function SyncModal({
             <button
               type="button"
               onClick={() => setMode('symlink')}
-              className="rounded-xl border p-3.5 text-left transition-colors"
+              className="rounded-xl border p-3.5 text-left transition-colors cursor-pointer"
               style={{
                 backgroundColor:
                   mode === 'symlink' ? 'var(--color-surface-card)' : 'var(--color-canvas)',
@@ -133,17 +135,17 @@ export function SyncModal({
             >
               <div className="flex items-center gap-2 text-[13.5px] font-medium" style={{ color: 'var(--color-ink)' }}>
                 <Link2 size={15} style={{ color: 'var(--color-accent-teal)' }} />
-                软链接（推荐）
+                {t.syncModeSymlinkTitle}
               </div>
               <p className="mt-1 text-[12px]" style={{ color: 'var(--color-muted)' }}>
-                创建相对路径符号链接，保持单一事实来源，无内容漂移。
+                {t.syncModeSymlinkDesc}
               </p>
             </button>
 
             <button
               type="button"
               onClick={() => setMode('copy')}
-              className="rounded-xl border p-3.5 text-left transition-colors"
+              className="rounded-xl border p-3.5 text-left transition-colors cursor-pointer"
               style={{
                 backgroundColor:
                   mode === 'copy' ? 'var(--color-surface-card)' : 'var(--color-canvas)',
@@ -153,10 +155,10 @@ export function SyncModal({
             >
               <div className="flex items-center gap-2 text-[13.5px] font-medium" style={{ color: 'var(--color-ink)' }}>
                 <Copy size={15} style={{ color: 'var(--color-ink)' }} />
-                独立副本
+                {t.syncModeCopyTitle}
               </div>
               <p className="mt-1 text-[12px]" style={{ color: 'var(--color-muted)' }}>
-                复制完整目录到目标 Agent，适合需要针对单工具单独定制时使用。
+                {t.syncModeCopyDesc}
               </p>
             </button>
           </div>
@@ -164,7 +166,7 @@ export function SyncModal({
           {/* Target Sources */}
           <div className="space-y-2">
             <div className="text-[12.5px] font-medium" style={{ color: 'var(--color-ink)' }}>
-              选择目标 Agent 目录
+              {t.syncTargetLabel}
             </div>
             <div className="max-h-[240px] space-y-1.5 overflow-y-auto pr-1">
               {candidates.map((src) => {
@@ -201,7 +203,7 @@ export function SyncModal({
                         className="rounded-full px-2 py-0.5 text-[11px]"
                         style={{ backgroundColor: '#f7ecd6', color: '#8f640d' }}
                       >
-                        已存在同名
+                        {t.syncAlreadyExists}
                       </span>
                     )}
                   </label>
@@ -216,12 +218,12 @@ export function SyncModal({
               checked={overwrite}
               onChange={(e) => setOverwrite(e.target.checked)}
             />
-            允许覆盖已存在的同名目录（覆盖前旧实体目录会自动备份至 trash）
+            {t.syncOverwriteLabel}
           </label>
 
           <div className="flex justify-end gap-2.5 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary">
-              取消
+              {t.btnCancel}
             </button>
             <button
               type="submit"
@@ -229,7 +231,7 @@ export function SyncModal({
               className="btn-primary"
             >
               <Share2 size={14} />
-              {busy ? '正在分发...' : `分发到 ${selectedIds.length} 个目标`}
+              {busy ? t.syncSubmitting : t.syncSubmit(selectedIds.length)}
             </button>
           </div>
         </form>

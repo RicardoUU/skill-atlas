@@ -3,6 +3,7 @@ import { AlertCircle, Save, X } from 'lucide-react';
 import { useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
+import { useI18n } from '../i18n/I18nContext';
 
 interface SkillEditorModalProps {
   detail: SkillDetailResponse;
@@ -15,6 +16,7 @@ export function SkillEditorModal({
   onClose,
   onSaveEdit,
 }: SkillEditorModalProps) {
+  const { t } = useI18n();
   const [rawContent, setRawContent] = useState(
     detail.rawContent ??
       `---\nname: ${detail.installation.folderName}\ndescription: ""\n---\n\n`
@@ -62,18 +64,18 @@ export function SkillEditorModal({
         >
           <div>
             <h2 className="font-display text-[26px] leading-tight">
-              编辑 {detail.installation.folderName}/SKILL.md
+              {t.editorTitle(detail.installation.folderName)}
             </h2>
             {detail.sharedConsumersCount > 1 && (
               <div className="mt-0.5 text-[12.5px]" style={{ color: 'var(--color-primary)' }}>
-                此文件被 {detail.sharedConsumersCount} 个安装实例共享，保存后将同步对所有关联 Agent 生效。
+                {t.editorSharedWarning(detail.sharedConsumersCount)}
               </div>
             )}
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full border"
+            className="flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer"
             style={{
               backgroundColor: 'var(--color-canvas)',
               borderColor: 'var(--color-hairline)',
@@ -115,7 +117,7 @@ export function SkillEditorModal({
                   color: 'var(--color-on-dark-soft)',
                 }}
               >
-                <span>SKILL.MD (含 FRONTMATTER)</span>
+                <span>{t.editorPaneSource}</span>
                 <span className="font-mono-code">UTF-8</span>
               </div>
               <textarea
@@ -142,7 +144,7 @@ export function SkillEditorModal({
                   color: 'var(--color-muted)',
                 }}
               >
-                实时预览
+                {t.editorPanePreview}
               </div>
               <div className="skill-prose flex-1 overflow-y-auto px-6 py-4">
                 <ReactMarkdown remarkPlugins={[remarkGfm]}>{previewMarkdown}</ReactMarkdown>
@@ -159,11 +161,11 @@ export function SkillEditorModal({
             }}
           >
             <button type="button" onClick={onClose} className="btn-secondary">
-              取消
+              {t.btnCancel}
             </button>
             <button type="submit" disabled={saving} className="btn-primary">
               <Save size={14} />
-              {saving ? '保存中...' : '保存修改'}
+              {saving ? t.btnSaving : t.btnSave}
             </button>
           </div>
         </form>

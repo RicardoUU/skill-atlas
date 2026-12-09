@@ -19,6 +19,8 @@ import { useEffect, useState } from 'react';
 import ReactMarkdown from 'react-markdown';
 import remarkGfm from 'remark-gfm';
 import { api } from '../api/client';
+import { useI18n } from '../i18n/I18nContext';
+import { formatDiagnosticIssue } from '../i18n/translations';
 import { formatBytes, formatRelativeDate } from './BrandMark';
 
 interface SkillDetailDrawerProps {
@@ -46,6 +48,7 @@ export function SkillDetailDrawer({
   onNotify,
   refreshToken,
 }: SkillDetailDrawerProps) {
+  const { lang, t, locale } = useI18n();
   const [detail, setDetail] = useState<SkillDetailResponse | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -91,7 +94,7 @@ export function SkillDetailDrawer({
   const displayName =
     (inst && typeof inst.frontmatter.name === 'string' && inst.frontmatter.name.trim()) ||
     inst?.folderName ||
-    'Skill 详情';
+    t.detailLoadingTitle;
 
   const handleOpenFile = async (relPath: string) => {
     if (!installId) return;
@@ -100,7 +103,7 @@ export function SkillDetailDrawer({
       const res = await api.readFile(installId, relPath);
       setSelectedFile(res);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : '读取文件失败');
+      onNotify(err instanceof Error ? err.message : t.toastFileReadFailed);
     } finally {
       setFileLoading(false);
     }
@@ -110,18 +113,18 @@ export function SkillDetailDrawer({
     if (!installId) return;
     try {
       await api.revealInFinder(installId);
-      onNotify('已在 Finder 中打开所在目录');
+      onNotify(t.toastFinderOpened);
     } catch (err) {
-      onNotify(err instanceof Error ? err.message : '无法打开 Finder');
+      onNotify(err instanceof Error ? err.message : t.toastFinderFailed);
     }
   };
 
   const handleCopyPath = async (p: string) => {
     try {
       await navigator.clipboard.writeText(p);
-      onNotify('路径已复制到剪贴板');
+      onNotify(t.toastCopied);
     } catch {
-      onNotify('复制失败');
+      onNotify(t.toastCopyFailed);
     }
   };
 
@@ -143,7 +146,7 @@ export function SkillDetailDrawer({
           <button
             type="button"
             onClick={() => handleOpenFile(node.relPath)}
-            className="flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-[12.5px] transition-colors"
+            className="flex w-full items-center justify-between rounded-md px-2 py-1 text-left text-[12.5px] transition-colors cursor-pointer"
             style={{
               paddingLeft: `${depth * 14 + 8}px`,
               backgroundColor:
@@ -192,14 +195,14 @@ export function SkillDetailDrawer({
                 color: 'var(--color-body-strong)',
               }}
             >
-              {inst?.sourceName ?? '加载中'}
+              {inst?.sourceName ?? t.detailLoadingBadge}
             </span>
             {inst?.readonly && (
               <span
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
                 style={{ backgroundColor: 'var(--color-hairline)', color: 'var(--color-muted)' }}
               >
-                <Lock size={10.5} /> 只读
+                <Lock size={10.5} /> {t.detailReadonly}
               </span>
             )}
             {inst?.disabled && (
@@ -207,7 +210,7 @@ export function SkillDetailDrawer({
                 className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
                 style={{ backgroundColor: '#f7ecd6', color: '#8f640d' }}
               >
-                <EyeOff size={10.5} /> 已停用
+                <EyeOff size={10.5} /> {t.detailDisabled}
               </span>
             )}
             {inst?.isSymlink && (
@@ -219,7 +222,7 @@ export function SkillDetailDrawer({
                 }}
               >
                 <Link2 size={10.5} />
-                {inst.brokenSymlink ? '失效软链' : '软链共享'}
+                {inst.brokenSymlink ? t.detailBrokenLink : t.detailSymlinkShared}
               </span>
             )}
           </div>
@@ -231,7 +234,7 @@ export function SkillDetailDrawer({
         <button
           type="button"
           onClick={onClose}
-          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border"
+          className="flex h-8 w-8 shrink-0 items-center justify-center rounded-full border cursor-pointer"
           style={{
             backgroundColor: 'var(--color-canvas)',
             borderColor: 'var(--color-hairline)',
@@ -255,7 +258,7 @@ export function SkillDetailDrawer({
               className="btn-primary btn-sm"
             >
               <Edit3 size={13} />
-              编辑 SKILL.md
+              {t.detailEditBtn}
             </button>
           )}
 
@@ -266,7 +269,7 @@ export function SkillDetailDrawer({
               className="btn-secondary btn-sm"
             >
               <Share2 size={13} />
-              分发到 Agent
+              {t.detailSyncBtn}
             </button>
           )}
 
@@ -286,11 +289,11 @@ export function SkillDetailDrawer({
             >
               {inst.disabled ? (
                 <>
-                  <Eye size={13} style={{ color: 'var(--color-success)' }} /> 恢复启用
+                  <Eye size={13} style={{ color: 'var(--color-success)' }} /> {t.actionEnable}
                 </>
               ) : (
                 <>
-                  <EyeOff size={13} /> 停用
+                  <EyeOff size={13} /> {t.actionDisable}
                 </>
               )}
             </button>
@@ -308,7 +311,7 @@ export function SkillDetailDrawer({
               className="btn-danger btn-sm ml-auto"
             >
               <Trash2 size={13} />
-              {inst.isSymlink ? '移除软链' : '安全删除'}
+              {inst.isSymlink ? t.detailRemoveLinkBtn : t.detailSafeDeleteBtn}
             </button>
           )}
         </div>
@@ -321,9 +324,9 @@ export function SkillDetailDrawer({
       >
         {(
           [
-            ['preview', '预览与元数据'],
-            ['topology', `跨 Agent 拓扑 (${detail?.relatedInstallations.length ?? 0})`],
-            ['files', `文件树 (${inst?.fileCount ?? 0})`],
+            ['preview', t.detailTabPreview],
+            ['topology', t.detailTabTopology(detail?.relatedInstallations.length ?? 0)],
+            ['files', t.detailTabFiles(inst?.fileCount ?? 0)],
           ] as Array<[DetailTab, string]>
         ).map(([id, label]) => {
           const active = activeTab === id;
@@ -332,7 +335,7 @@ export function SkillDetailDrawer({
               key={id}
               type="button"
               onClick={() => setActiveTab(id)}
-              className="rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors"
+              className="rounded-md px-3 py-1.5 text-[13px] font-medium transition-colors cursor-pointer"
               style={{
                 backgroundColor: active ? 'var(--color-surface-card)' : 'transparent',
                 color: active ? 'var(--color-ink)' : 'var(--color-muted)',
@@ -348,7 +351,7 @@ export function SkillDetailDrawer({
       <div className="flex-1 overflow-y-auto px-6 py-5">
         {loading && (
           <div className="py-12 text-center text-[13.5px]" style={{ color: 'var(--color-muted)' }}>
-            正在读取 Skill 详情...
+            {t.detailLoadingBody}
           </div>
         )}
 
@@ -377,11 +380,11 @@ export function SkillDetailDrawer({
                 }}
               >
                 <div className="flex items-center gap-1.5 text-[12.5px] font-medium" style={{ color: '#8f640d' }}>
-                  <AlertCircle size={14} /> 诊断提醒
+                  <AlertCircle size={14} /> {t.detailDiagAlertTitle}
                 </div>
                 <ul className="mt-1.5 space-y-1 text-[12.5px]" style={{ color: '#6b4c09' }}>
                   {inst.issues.map((iss, idx) => (
-                    <li key={idx}>• {iss.message}</li>
+                    <li key={idx}>• {formatDiagnosticIssue(iss, inst, lang)}</li>
                   ))}
                 </ul>
               </div>
@@ -390,7 +393,7 @@ export function SkillDetailDrawer({
             {/* TAB 1: Preview & Metadata */}
             {activeTab === 'preview' && (
               <div className="space-y-5">
-                {/* Dark Path & Digest Chrome Card (DESIGN.md code-window-card) */}
+                {/* Dark Path & Digest Chrome Card */}
                 <div
                   className="rounded-xl p-4"
                   style={{
@@ -403,10 +406,10 @@ export function SkillDetailDrawer({
                     <button
                       type="button"
                       onClick={() => handleCopyPath(inst.entryPath)}
-                      className="inline-flex items-center gap-1 hover:underline"
+                      className="inline-flex items-center gap-1 hover:underline cursor-pointer"
                       style={{ color: 'var(--color-on-dark)' }}
                     >
-                      <Copy size={11} /> 复制
+                      <Copy size={11} /> {t.detailCopy}
                     </button>
                   </div>
                   <div className="font-mono-code mt-1 break-all text-[12.5px]">
@@ -438,8 +441,8 @@ export function SkillDetailDrawer({
                     }}
                   >
                     <span className="font-mono-code">hash: {inst.contentHash ?? '—'}</span>
-                    <span>{inst.fileCount} 文件 · {formatBytes(inst.totalSizeBytes)}</span>
-                    <span>更新 {formatRelativeDate(inst.updatedAt)}</span>
+                    <span>{t.filesCount(inst.fileCount)} · {formatBytes(inst.totalSizeBytes)}</span>
+                    <span>{t.detailUpdated(formatRelativeDate(inst.updatedAt, locale))}</span>
                   </div>
                 </div>
 
@@ -486,7 +489,9 @@ export function SkillDetailDrawer({
                       color: 'var(--color-muted)',
                     }}
                   >
-                    此目录不包含可读取的 <code className="font-mono-code">SKILL.md</code>。
+                    {t.detailNoSkillMdPrefix}
+                    <code className="font-mono-code">SKILL.md</code>
+                    {t.detailNoSkillMdSuffix}
                   </div>
                 )}
               </div>
@@ -500,8 +505,13 @@ export function SkillDetailDrawer({
                     className="rounded-xl p-4 text-[13px]"
                     style={{ backgroundColor: '#e6f4f1', color: '#1f574d' }}
                   >
-                    <strong>共享源提示：</strong>当前物理目录正被以下 {detail.reverseSymlinkRefs.length} 个 Agent 通过软链接引用：
-                    {detail.reverseSymlinkRefs.map((r) => r.sourceName).join('、')}。修改此 Skill 会同步生效。
+                    <strong>{t.detailSharedNoticeTitle}</strong>
+                    {t.detailSharedNoticeBody(
+                      detail.reverseSymlinkRefs.length,
+                      detail.reverseSymlinkRefs
+                        .map((r) => r.sourceName)
+                        .join(lang === 'zh' ? '、' : ', ')
+                    )}
                   </div>
                 )}
 
@@ -518,7 +528,7 @@ export function SkillDetailDrawer({
                         key={rel.id}
                         type="button"
                         onClick={() => onSelectInstallation(rel)}
-                        className="flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors"
+                        className="flex w-full items-center justify-between gap-3 rounded-xl border p-3.5 text-left transition-colors cursor-pointer"
                         style={{
                           backgroundColor: isCurrent
                             ? 'var(--color-surface-card)'
@@ -535,16 +545,16 @@ export function SkillDetailDrawer({
                             </span>
                             {rel.isSymlink ? (
                               <span className="text-[11.5px]" style={{ color: '#266d60' }}>
-                                软链接
+                                {t.badgeSymlink}
                               </span>
                             ) : (
                               <span className="text-[11.5px]" style={{ color: 'var(--color-muted)' }}>
-                                实体目录
+                                {t.badgeDirectory}
                               </span>
                             )}
                             {rel.disabled && (
                               <span className="text-[11.5px]" style={{ color: '#8f640d' }}>
-                                已停用
+                                {t.detailDisabled}
                               </span>
                             )}
                             {!isCurrent && sameReal && (
@@ -552,7 +562,7 @@ export function SkillDetailDrawer({
                                 className="rounded-full px-2 py-0.5 text-[11px]"
                                 style={{ backgroundColor: '#e9f3ec', color: '#2f6d40' }}
                               >
-                                指向同一源
+                                {t.detailRelSameSource}
                               </span>
                             )}
                             {!isCurrent && !sameReal && sameHash && (
@@ -560,7 +570,7 @@ export function SkillDetailDrawer({
                                 className="rounded-full px-2 py-0.5 text-[11px]"
                                 style={{ backgroundColor: '#f7ecd6', color: '#8f640d' }}
                               >
-                                相同副本
+                                {t.detailRelSameCopy}
                               </span>
                             )}
                             {!isCurrent && !sameReal && !sameHash && (
@@ -568,7 +578,7 @@ export function SkillDetailDrawer({
                                 className="rounded-full px-2 py-0.5 text-[11px]"
                                 style={{ backgroundColor: '#fae8e6', color: '#a83333' }}
                               >
-                                内容不同
+                                {t.detailRelDiffContent}
                               </span>
                             )}
                           </div>
@@ -601,14 +611,14 @@ export function SkillDetailDrawer({
                     renderFileTree(detail.files)
                   ) : (
                     <div className="py-4 text-center text-[13px]" style={{ color: 'var(--color-muted)' }}>
-                      目录为空
+                      {t.detailEmptyDir}
                     </div>
                   )}
                 </div>
 
                 {fileLoading && (
                   <div className="text-[13px]" style={{ color: 'var(--color-muted)' }}>
-                    正在加载文件内容...
+                    {t.detailLoadingFile}
                   </div>
                 )}
 
@@ -626,7 +636,7 @@ export function SkillDetailDrawer({
                     >
                       <span className="font-mono-code">{selectedFile.relPath}</span>
                       {selectedFile.truncated && (
-                        <span style={{ color: 'var(--color-accent-amber)' }}>已截断前 200KB</span>
+                        <span style={{ color: 'var(--color-accent-amber)' }}>{t.detailTruncated}</span>
                       )}
                     </div>
                     <pre

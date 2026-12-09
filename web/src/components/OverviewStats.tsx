@@ -1,5 +1,6 @@
 import type { ScanStats } from '@shared/types';
 import { AlertTriangle, CheckCircle2, Layers, Link2 } from 'lucide-react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface OverviewStatsProps {
   stats: ScanStats;
@@ -7,6 +8,8 @@ interface OverviewStatsProps {
 }
 
 export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) {
+  const { t } = useI18n();
+
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">
       <div
@@ -15,7 +18,7 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
       >
         <div className="flex items-center justify-between">
           <span className="text-[12.5px] font-medium" style={{ color: 'var(--color-muted)' }}>
-            唯一 Skill 总数
+            {t.statUniqueTitle}
           </span>
           <Layers size={15} style={{ color: 'var(--color-muted)' }} />
         </div>
@@ -23,7 +26,7 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
           {stats.uniqueSkillCount}
         </div>
         <div className="mt-2 text-[12px]" style={{ color: 'var(--color-muted)' }}>
-          跨所有已启用目录聚合
+          {t.statUniqueDesc}
         </div>
       </div>
 
@@ -33,7 +36,7 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
       >
         <div className="flex items-center justify-between">
           <span className="text-[12.5px] font-medium" style={{ color: 'var(--color-muted)' }}>
-            活跃安装实例
+            {t.statActiveTitle}
           </span>
           <CheckCircle2 size={15} style={{ color: 'var(--color-success)' }} />
         </div>
@@ -42,8 +45,8 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
         </div>
         <div className="mt-2 text-[12px]" style={{ color: 'var(--color-muted)' }}>
           {stats.disabledInstallations > 0
-            ? `另有 ${stats.disabledInstallations} 个已停用备份`
-            : '全部处于启用状态'}
+            ? t.statActiveWithDisabled(stats.disabledInstallations)
+            : t.statActiveAllOn}
         </div>
       </div>
 
@@ -53,7 +56,7 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
       >
         <div className="flex items-center justify-between">
           <span className="text-[12.5px] font-medium" style={{ color: 'var(--color-muted)' }}>
-            软链接共享
+            {t.statSymlinkTitle}
           </span>
           <Link2 size={15} style={{ color: 'var(--color-accent-teal)' }} />
         </div>
@@ -61,14 +64,14 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
           {stats.symlinkCount}
         </div>
         <div className="mt-2 text-[12px]" style={{ color: 'var(--color-muted)' }}>
-          统一源分发，零版本漂移
+          {t.statSymlinkDesc}
         </div>
       </div>
 
       <button
         type="button"
         onClick={onJumpDiagnostics}
-        className="rounded-xl p-5 text-left transition-opacity hover:opacity-95"
+        className="rounded-xl p-5 text-left transition-opacity hover:opacity-95 cursor-pointer"
         style={{
           backgroundColor:
             stats.issueCount > 0 ? 'var(--color-surface-dark)' : 'var(--color-surface-card)',
@@ -82,7 +85,7 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
               color: stats.issueCount > 0 ? 'var(--color-on-dark-soft)' : 'var(--color-muted)',
             }}
           >
-            待处理诊断项
+            {t.statIssuesTitle}
           </span>
           <AlertTriangle
             size={15}
@@ -105,7 +108,7 @@ export function OverviewStats({ stats, onJumpDiagnostics }: OverviewStatsProps) 
             color: stats.issueCount > 0 ? 'var(--color-on-dark-soft)' : 'var(--color-muted)',
           }}
         >
-          {stats.conflictGroupCount} 冲突 · {stats.duplicateGroupCount} 重复副本 → 查看
+          {t.statIssuesBreakdown(stats.conflictGroupCount, stats.duplicateGroupCount)}
         </div>
       </button>
     </div>

@@ -10,6 +10,7 @@ import {
   Share2,
 } from 'lucide-react';
 import { useMemo, useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 import { formatBytes, formatRelativeDate } from './BrandMark';
 
 interface AgentListViewProps {
@@ -29,6 +30,7 @@ export function AgentListView({
   onToggleSkill,
   onOpenSync,
 }: AgentListViewProps) {
+  const { t, locale } = useI18n();
   const [query, setQuery] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
 
@@ -123,7 +125,7 @@ export function AgentListView({
                       }}
                     >
                       <Link2 size={11} />
-                      {inst.brokenSymlink ? '软链失效' : '软链接'}
+                      {inst.brokenSymlink ? t.badgeBrokenLink : t.badgeSymlink}
                     </span>
                   ) : inst.readonly ? (
                     <span
@@ -134,7 +136,7 @@ export function AgentListView({
                       }}
                     >
                       <Lock size={11} />
-                      {inst.pluginName ? `插件: ${inst.pluginName}` : '只读内置'}
+                      {inst.pluginName ? t.badgePlugin(inst.pluginName) : t.badgeBuiltin}
                     </span>
                   ) : (
                     <span
@@ -145,7 +147,7 @@ export function AgentListView({
                       }}
                     >
                       <FolderOpen size={11} />
-                      实体目录
+                      {t.badgeDirectory}
                     </span>
                   )}
 
@@ -155,7 +157,7 @@ export function AgentListView({
                       style={{ backgroundColor: '#f7ecd6', color: '#8f640d' }}
                     >
                       <AlertCircle size={11} />
-                      {inst.issues.length} 项提醒
+                      {t.badgeIssuesCount(inst.issues.length)}
                     </span>
                   )}
                 </div>
@@ -167,8 +169,8 @@ export function AgentListView({
                   {typeof inst.frontmatter.description === 'string' && inst.frontmatter.description
                     ? inst.frontmatter.description
                     : inst.brokenSymlink
-                      ? `指向不存在的路径：${inst.symlinkTarget}`
-                      : '（缺少描述或 SKILL.md）'}
+                      ? t.brokenTargetDesc(inst.symlinkTarget)
+                      : t.noDescription}
                 </p>
 
                 <div
@@ -180,9 +182,9 @@ export function AgentListView({
                       → {inst.symlinkTarget}
                     </span>
                   )}
-                  <span>{inst.fileCount} 文件</span>
+                  <span>{t.filesCount(inst.fileCount)}</span>
                   <span>{formatBytes(inst.totalSizeBytes)}</span>
-                  <span>更新于 {formatRelativeDate(inst.updatedAt)}</span>
+                  <span>{t.updatedAt(formatRelativeDate(inst.updatedAt, locale))}</span>
                 </div>
               </div>
 
@@ -197,7 +199,7 @@ export function AgentListView({
                     className="btn-secondary btn-sm"
                   >
                     <Share2 size={12.5} />
-                    分发
+                    {t.actionSync}
                   </button>
                 )}
 
@@ -211,12 +213,12 @@ export function AgentListView({
                     {inst.disabled ? (
                       <>
                         <Eye size={12.5} style={{ color: 'var(--color-success)' }} />
-                        恢复启用
+                        {t.actionEnable}
                       </>
                     ) : (
                       <>
                         <EyeOff size={12.5} style={{ color: 'var(--color-muted)' }} />
-                        停用
+                        {t.actionDisable}
                       </>
                     )}
                   </button>
@@ -238,7 +240,7 @@ export function AgentListView({
             className="text-[12px] font-medium uppercase tracking-[1.4px]"
             style={{ color: 'var(--color-muted)' }}
           >
-            AGENT WORKSPACE
+            {t.agentEyebrow}
           </div>
           <h1 className="font-display text-[36px] leading-[1.12]">{agentGroup}</h1>
           <div className="mt-2 flex flex-wrap gap-2">
@@ -261,7 +263,7 @@ export function AgentListView({
                 />
                 {src.displayPath}
                 {src.readonly && (
-                  <span style={{ color: 'var(--color-on-dark-soft)' }}>· 只读</span>
+                  <span style={{ color: 'var(--color-on-dark-soft)' }}>{t.readonlyTag}</span>
                 )}
               </span>
             ))}
@@ -279,7 +281,7 @@ export function AgentListView({
               type="text"
               value={query}
               onChange={(e) => setQuery(e.target.value)}
-              placeholder="过滤当前工具..."
+              placeholder={t.filterAgentPlaceholder}
               className="input-warm w-full pl-9"
             />
           </div>
@@ -289,16 +291,16 @@ export function AgentListView({
       {/* Section 1: Active User Skills */}
       <section className="space-y-2.5">
         <h2 className="text-[15px] font-medium" style={{ color: 'var(--color-ink)' }}>
-          启用中的 Skills ({userActive.length})
+          {t.sectionActive(userActive.length)}
         </h2>
-        {renderRows(userActive, '当前目录下暂无已启用的用户 Skill。')}
+        {renderRows(userActive, t.sectionActiveEmpty)}
       </section>
 
       {/* Section 2: Disabled Skills */}
       {userDisabled.length > 0 && (
         <section className="space-y-2.5">
           <h2 className="text-[15px] font-medium" style={{ color: 'var(--color-muted)' }}>
-            已停用（可随时恢复）({userDisabled.length})
+            {t.sectionDisabled(userDisabled.length)}
           </h2>
           {renderRows(userDisabled, '')}
         </section>
@@ -309,7 +311,7 @@ export function AgentListView({
         <section className="space-y-2.5">
           <div className="flex items-center gap-2">
             <h2 className="text-[15px] font-medium" style={{ color: 'var(--color-ink)' }}>
-              内置与插件 Skills ({readonlyItems.length})
+              {t.sectionReadonly(readonlyItems.length)}
             </h2>
             <span
               className="rounded-full px-2 py-0.5 text-[11px]"
@@ -318,7 +320,7 @@ export function AgentListView({
                 color: 'var(--color-muted)',
               }}
             >
-              只读保护
+              {t.readonlyProtection}
             </span>
           </div>
           {renderRows(readonlyItems, '')}

@@ -1,6 +1,7 @@
 import type { AgentSource } from '@shared/types';
 import { FolderPlus, Lock, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface SourcesModalProps {
   sources: AgentSource[];
@@ -17,6 +18,7 @@ export function SourcesModal({
   onAddCustomSource,
   onRemoveCustomSource,
 }: SourcesModalProps) {
+  const { t } = useI18n();
   const [name, setName] = useState('');
   const [dirPath, setDirPath] = useState('');
   const [busyId, setBusyId] = useState<string | null>(null);
@@ -75,14 +77,14 @@ export function SourcesModal({
               className="rounded-full px-2 py-0.5 text-[11px]"
               style={{ backgroundColor: '#e9f3ec', color: '#2f6d40' }}
             >
-              已检测到目录
+              {t.sourcesDetected}
             </span>
           ) : (
             <span
               className="rounded-full px-2 py-0.5 text-[11px]"
               style={{ backgroundColor: 'var(--color-hairline)', color: 'var(--color-muted)' }}
             >
-              目录不存在
+              {t.sourcesMissing}
             </span>
           )}
           {src.readonly && (
@@ -90,7 +92,7 @@ export function SourcesModal({
               className="inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11px]"
               style={{ backgroundColor: 'var(--color-surface-card)', color: 'var(--color-muted)' }}
             >
-              <Lock size={10} /> 只读
+              <Lock size={10} /> {t.detailReadonly}
             </span>
           )}
         </div>
@@ -113,7 +115,7 @@ export function SourcesModal({
               }
             }}
             className="btn-danger btn-sm"
-            title="移除自定义数据源"
+            title={t.sourcesRemoveTooltip}
           >
             <Trash2 size={12.5} />
           </button>
@@ -124,7 +126,7 @@ export function SourcesModal({
           onClick={() => handleToggle(src)}
           className={src.enabled ? 'btn-secondary btn-sm' : 'btn-primary btn-sm'}
         >
-          {src.enabled ? '已启用' : '启用'}
+          {src.enabled ? t.sourcesEnabled : t.sourcesEnable}
         </button>
       </div>
     </div>
@@ -152,15 +154,16 @@ export function SourcesModal({
           }}
         >
           <div>
-            <h2 className="font-display text-[25px] leading-tight">数据源与扫描目录管理</h2>
+            <h2 className="font-display text-[25px] leading-tight">{t.sourcesTitle}</h2>
             <p className="mt-0.5 text-[12.5px]" style={{ color: 'var(--color-muted)' }}>
-              配置持久化保存在 <code className="font-mono-code">~/.skill-manager/config.json</code>
+              {t.sourcesSubtitlePrefix}
+              <code className="font-mono-code">~/.skill-manager/config.json</code>
             </p>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full border"
+            className="flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer"
             style={{
               backgroundColor: 'var(--color-canvas)',
               borderColor: 'var(--color-hairline)',
@@ -193,21 +196,21 @@ export function SourcesModal({
           >
             <div className="flex items-center gap-2 text-[13.5px] font-medium" style={{ color: 'var(--color-ink)' }}>
               <FolderPlus size={15} style={{ color: 'var(--color-primary)' }} />
-              添加自定义扫描目录（如项目工作区 `.agents/skills` 或其他工具目录）
+              {t.sourcesAddTitle}
             </div>
             <div className="mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-[160px_1fr_auto]">
               <input
                 type="text"
                 value={name}
                 onChange={(e) => setName(e.target.value)}
-                placeholder="显示名称"
+                placeholder={t.sourcesNamePlaceholder}
                 className="input-warm"
               />
               <input
                 type="text"
                 value={dirPath}
                 onChange={(e) => setDirPath(e.target.value)}
-                placeholder="绝对路径或 ~/ 路径，例如 ~/my-project/.agents/skills"
+                placeholder={t.sourcesPathPlaceholder}
                 className="input-warm font-mono-code"
               />
               <button
@@ -215,7 +218,7 @@ export function SourcesModal({
                 disabled={adding || !name.trim() || !dirPath.trim()}
                 className="btn-primary"
               >
-                {adding ? '添加中' : '添加'}
+                {adding ? t.sourcesAdding : t.sourcesAddBtn}
               </button>
             </div>
           </form>
@@ -223,7 +226,7 @@ export function SourcesModal({
           {customSources.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-[13px] font-medium" style={{ color: 'var(--color-muted)' }}>
-                自定义数据源 ({customSources.length})
+                {t.sourcesGroupCustom(customSources.length)}
               </h3>
               <div className="space-y-2">{customSources.map(renderSourceRow)}</div>
             </section>
@@ -232,7 +235,7 @@ export function SourcesModal({
           {extraDetected.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-[13px] font-medium" style={{ color: 'var(--color-primary)' }}>
-                本机自动探测到的其他 Agent 目录 ({extraDetected.length})
+                {t.sourcesGroupExtraDetected(extraDetected.length)}
               </h3>
               <div className="space-y-2">{extraDetected.map(renderSourceRow)}</div>
             </section>
@@ -240,7 +243,7 @@ export function SourcesModal({
 
           <section className="space-y-2">
             <h3 className="text-[13px] font-medium" style={{ color: 'var(--color-muted)' }}>
-              默认主流数据源 ({corePresets.length})
+              {t.sourcesGroupCore(corePresets.length)}
             </h3>
             <div className="space-y-2">{corePresets.map(renderSourceRow)}</div>
           </section>
@@ -248,7 +251,7 @@ export function SourcesModal({
           {extraMissing.length > 0 && (
             <section className="space-y-2">
               <h3 className="text-[13px] font-medium" style={{ color: 'var(--color-muted-soft)' }}>
-                其他预设工具（本机未检测到）({extraMissing.length})
+                {t.sourcesGroupMissing(extraMissing.length)}
               </h3>
               <div className="space-y-2">{extraMissing.map(renderSourceRow)}</div>
             </section>

@@ -1,4 +1,5 @@
 import type { GroupStatus } from '@shared/types';
+import { useI18n } from '../i18n/I18nContext';
 
 /**
  * 4-spoke radial spike glyph inspired by DESIGN.md's Anthropic editorial mark.
@@ -25,6 +26,7 @@ export function SpikeMark({ size = 20, className = '' }: { size?: number; classN
 }
 
 export function StatusPill({ status }: { status: GroupStatus }) {
+  const { t } = useI18n();
   switch (status) {
     case 'conflict':
       return (
@@ -33,7 +35,7 @@ export function StatusPill({ status }: { status: GroupStatus }) {
           style={{ backgroundColor: '#fae8e6', color: '#a83333' }}
         >
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#c64545' }} />
-          内容冲突
+          {t.statusConflict}
         </span>
       );
     case 'error':
@@ -43,7 +45,7 @@ export function StatusPill({ status }: { status: GroupStatus }) {
           style={{ backgroundColor: '#fae8e6', color: '#a83333' }}
         >
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#c64545' }} />
-          异常
+          {t.statusError}
         </span>
       );
     case 'duplicate':
@@ -53,7 +55,7 @@ export function StatusPill({ status }: { status: GroupStatus }) {
           style={{ backgroundColor: '#f7ecd6', color: '#8f640d' }}
         >
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#d4a017' }} />
-          重复副本
+          {t.statusDuplicate}
         </span>
       );
     case 'warning':
@@ -63,7 +65,7 @@ export function StatusPill({ status }: { status: GroupStatus }) {
           style={{ backgroundColor: '#f7ecd6', color: '#8f640d' }}
         >
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#e8a55a' }} />
-          规范提醒
+          {t.statusWarning}
         </span>
       );
     case 'healthy':
@@ -74,7 +76,7 @@ export function StatusPill({ status }: { status: GroupStatus }) {
           style={{ backgroundColor: '#e9f3ec', color: '#2f6d40' }}
         >
           <span className="h-1.5 w-1.5 rounded-full" style={{ backgroundColor: '#5db872' }} />
-          健康
+          {t.statusHealthy}
         </span>
       );
   }
@@ -86,11 +88,11 @@ export function formatBytes(bytes: number): string {
   return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
 }
 
-export function formatRelativeDate(iso: string | null): string {
+export function formatRelativeDate(iso: string | null, locale = 'zh-CN'): string {
   if (!iso) return '—';
   const d = new Date(iso);
   if (Number.isNaN(d.getTime())) return '—';
-  return d.toLocaleDateString('zh-CN', {
+  return d.toLocaleDateString(locale, {
     year: 'numeric',
     month: '2-digit',
     day: '2-digit',

@@ -1,6 +1,7 @@
 import type { SkillDetailResponse } from '@shared/types';
 import { AlertTriangle, Trash2, X } from 'lucide-react';
 import { useState } from 'react';
+import { useI18n } from '../i18n/I18nContext';
 
 interface DeleteConfirmModalProps {
   detail: SkillDetailResponse;
@@ -9,6 +10,7 @@ interface DeleteConfirmModalProps {
 }
 
 export function DeleteConfirmModal({ detail, onClose, onConfirm }: DeleteConfirmModalProps) {
+  const { lang, t } = useI18n();
   const [busy, setBusy] = useState(false);
   const inst = detail.installation;
   const refs = detail.reverseSymlinkRefs;
@@ -45,12 +47,12 @@ export function DeleteConfirmModal({ detail, onClose, onConfirm }: DeleteConfirm
           }}
         >
           <h2 className="font-display text-[23px]">
-            {inst.isSymlink ? '确认移除软链接' : '确认安全删除 Skill'}
+            {inst.isSymlink ? t.deleteTitleLink : t.deleteTitleDir}
           </h2>
           <button
             type="button"
             onClick={onClose}
-            className="flex h-8 w-8 items-center justify-center rounded-full border"
+            className="flex h-8 w-8 items-center justify-center rounded-full border cursor-pointer"
             style={{
               backgroundColor: 'var(--color-canvas)',
               borderColor: 'var(--color-hairline)',
@@ -63,10 +65,9 @@ export function DeleteConfirmModal({ detail, onClose, onConfirm }: DeleteConfirm
 
         <div className="space-y-4 p-6">
           <div className="text-[14px]" style={{ color: 'var(--color-body)' }}>
-            即将从 <strong>{inst.sourceName}</strong>{' '}
-            {inst.isSymlink ? '移除软链接' : '移出实体目录'}：
+            {t.deleteIntro(inst.sourceName, inst.isSymlink)}
             <div
-              className="font-mono-code mt-2 rounded-lg p-3 text-[12px]"
+              className="font-mono-code mt-2 rounded-lg p-3 text-[12px] break-all"
               style={{
                 backgroundColor: 'var(--color-surface-dark)',
                 color: 'var(--color-on-dark)',
@@ -81,14 +82,18 @@ export function DeleteConfirmModal({ detail, onClose, onConfirm }: DeleteConfirm
               className="rounded-xl p-3.5 text-[13px]"
               style={{ backgroundColor: '#e6f4f1', color: '#1f574d' }}
             >
-              仅移除此软链接本身，源文件（<code className="font-mono-code">{inst.resolvedPath ?? inst.symlinkTarget}</code>）不会被删除。
+              {t.deleteLinkHintPrefix}
+              <code className="font-mono-code">{inst.resolvedPath ?? inst.symlinkTarget}</code>
+              {t.deleteLinkHintSuffix}
             </div>
           ) : (
             <div
               className="rounded-xl p-3.5 text-[13px]"
               style={{ backgroundColor: 'var(--color-surface-card)', color: 'var(--color-body-strong)' }}
             >
-              该目录不会被永久销毁，而是移入 <code className="font-mono-code">~/.skill-manager/trash/</code> 备份保留。
+              {t.deleteDirHintPrefix}
+              <code className="font-mono-code">~/.skill-manager/trash/</code>
+              {t.deleteDirHintSuffix}
             </div>
           )}
 
@@ -103,19 +108,18 @@ export function DeleteConfirmModal({ detail, onClose, onConfirm }: DeleteConfirm
             >
               <AlertTriangle size={16} className="mt-0.5 shrink-0" />
               <div>
-                <strong>注意反向引用：</strong>以下 {refs.length} 个 Agent 的软链接指向此实体目录：
-                <span className="font-medium">
-                  {' '}
-                  {refs.map((r) => r.sourceName).join('、')}
-                </span>
-                。移出后这些软链接将变为失效状态。
+                <strong>{t.deleteReverseWarnTitle}</strong>
+                {t.deleteReverseWarnBody(
+                  refs.length,
+                  refs.map((r) => r.sourceName).join(lang === 'zh' ? '、' : ', ')
+                )}
               </div>
             </div>
           )}
 
           <div className="flex justify-end gap-2.5 pt-2">
             <button type="button" onClick={onClose} className="btn-secondary">
-              取消
+              {t.btnCancel}
             </button>
             <button
               type="button"
@@ -124,7 +128,11 @@ export function DeleteConfirmModal({ detail, onClose, onConfirm }: DeleteConfirm
               className="btn-danger"
             >
               <Trash2 size={14} />
-              {busy ? '处理中...' : inst.isSymlink ? '移除软链接' : '移入回收备份'}
+              {busy
+                ? t.deleteProcessing
+                : inst.isSymlink
+                  ? t.deleteConfirmLink
+                  : t.deleteConfirmDir}
             </button>
           </div>
         </div>
