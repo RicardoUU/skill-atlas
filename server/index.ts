@@ -4,6 +4,7 @@ import { fileURLToPath } from 'node:url';
 import cors from 'cors';
 import express, { type NextFunction, type Request, type Response } from 'express';
 import { actionsRouter } from './routes/actions.js';
+import { exploreRouter } from './routes/explore.js';
 import { skillsRouter } from './routes/skills.js';
 import { sourcesRouter } from './routes/sources.js';
 
@@ -46,6 +47,7 @@ export function createApp(options: CreateAppOptions = {}) {
   app.use('/api', skillsRouter);
   app.use('/api/actions', actionsRouter);
   app.use('/api/sources', sourcesRouter);
+  app.use('/api/explore', exploreRouter);
 
   // Serve built frontend in production
   const webDistCandidates = [
@@ -67,11 +69,13 @@ export function createApp(options: CreateAppOptions = {}) {
     const message = err instanceof Error ? err.message : 'Unexpected server error';
     const status = /not found/i.test(message)
       ? 404
-      : /read-only|outside allowed|invalid|required|already exists|already configured|cannot/i.test(
-            message
-          )
-        ? 400
-        : 500;
+      : /rate limit/i.test(message)
+        ? 429
+        : /read-only|outside allowed|invalid|required|already exists|already configured|cannot|exceeds|exceeded|unsupported/i.test(
+              message
+            )
+          ? 400
+          : 500;
     res.status(status).json({ error: message });
   });
 

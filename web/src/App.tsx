@@ -1,4 +1,7 @@
 import type {
+  AddRemoteCatalogInput,
+  InstallRemoteSkillRequest,
+  RemoteSkillSummary,
   ScanResult,
   SkillDetailResponse,
   SkillInstallation,
@@ -6,9 +9,13 @@ import type {
 import { CheckCircle2, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { api } from './api/client';
+import { AddRemoteRepoModal } from './components/AddRemoteRepoModal';
 import { AgentListView } from './components/AgentListView';
 import { DeleteConfirmModal } from './components/DeleteConfirmModal';
 import { DiagnosticsView } from './components/DiagnosticsView';
+import { ExploreView } from './components/ExploreView';
+import { InstallRemoteModal } from './components/InstallRemoteModal';
+import { RemoteSkillDrawer } from './components/RemoteSkillDrawer';
 import { type NavView, Sidebar } from './components/Sidebar';
 import { SkillDetailDrawer } from './components/SkillDetailDrawer';
 import { SkillEditorModal } from './components/SkillEditorModal';
@@ -24,18 +31,31 @@ export function App() {
   const [loadError, setLoadError] = useState<string | null>(null);
   const [activeView, setActiveView] = useState<NavView>({ type: 'matrix' });
   const [selectedInstallId, setSelectedInstallId] = useState<string | null>(null);
+  const [selectedRemoteSkill, setSelectedRemoteSkill] = useState<RemoteSkillSummary | null>(null);
   const [refreshToken, setRefreshToken] = useState(0);
+  const [exploreRefreshToken, setExploreRefreshToken] = useState(0);
   const mainRef = useRef<HTMLElement | null>(null);
 
   useEffect(() => {
     mainRef.current?.scrollTo({ top: 0 });
   }, [activeView]);
 
+  const handleSelectView = useCallback((view: NavView) => {
+    setActiveView(view);
+    if (view.type === 'explore') {
+      setSelectedInstallId(null);
+    } else {
+      setSelectedRemoteSkill(null);
+    }
+  }, []);
+
   // Modals
   const [sourcesOpen, setSourcesOpen] = useState(false);
   const [editingDetail, setEditingDetail] = useState<SkillDetailResponse | null>(null);
   const [syncTarget, setSyncTarget] = useState<SkillInstallation | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<SkillDetailResponse | null>(null);
+  const [installRemoteTarget, setInstallRemoteTarget] = useState<RemoteSkillSummary | null>(null);
+  const [addRepoOpen, setAddRepoOpen] = useState(false);
 
   // Toast
   const [toast, setToast] = useState<string | null>(null);
@@ -75,15 +95,27 @@ export function App() {
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       if (e.key !== 'Escape') return;
-      if (deleteTarget) setDeleteTarget(null);
+      if (addRepoOpen) setAddRepoOpen(false);
+      else if (installRemoteTarget) setInstallRemoteTarget(null);
+      else if (deleteTarget) setDeleteTarget(null);
       else if (syncTarget) setSyncTarget(null);
       else if (editingDetail) setEditingDetail(null);
       else if (sourcesOpen) setSourcesOpen(false);
+      else if (selectedRemoteSkill) setSelectedRemoteSkill(null);
       else if (selectedInstallId) setSelectedInstallId(null);
     };
     window.addEventListener('keydown', onKey);
     return () => window.removeEventListener('keydown', onKey);
-  }, [deleteTarget, syncTarget, editingDetail, sourcesOpen, selectedInstallId]);
+  }, [
+    addRepoOpen,
+    installRemoteTarget,
+    deleteTarget,
+    syncTarget,
+    editingDetail,
+    sourcesOpen,
+    selectedRemoteSkill,
+    selectedInstallId,
+  ]);
 
   const handleToggleSkill = async (inst: SkillInstallation, enable: boolean) => {
     try {
@@ -134,6 +166,41 @@ export function App() {
     await fetchScan();
   };
 
+  const handleInstallRemote = async (payload: InstallRemoteSkillRequest) => {
+    const res = await api.installRemoteSkill(payload);
+    const createdLinks = res.links.filter(
+      (l) => l.action === 'created' || l.action === 'overwritten'
+    ).length;
+    notify(t.toastRemoteInstalled(res.folderName, createdLinks));
+    await fetchScan();
+    setExploreRefreshToken((n) => n + 1);
+    setSelectedRemoteSkill((prev) =>
+      prev && prev.catalogId === res.catalogId && prev.skillPath === res.skillPath
+        ? {
+            ...prev,
+            installedLocally: true,
+          }
+        : prev
+    );
+  };
+
+  const handleAddRemoteRepo = async (input: AddRemoteCatalogInput) => {
+    const res = await api.addRemoteCatalog(input);
+    notify(t.toastRemoteRepoAdded(res.catalog.name));
+    setExploreRefreshToken((n) => n + 1);
+  };
+
+  const handleRemoveCustomRepo = async (catalogId: string) => {
+    try {
+      await api.removeRemoteCatalog(catalogId);
+      notify(t.toastRemoteRepoRemoved);
+      setSelectedRemoteSkill((prev) => (prev?.catalogId === catalogId ? null : prev));
+      setExploreRefreshToken((n) => n + 1);
+    } catch (err) {
+      notify(err instanceof Error ? err.message : t.toastOpFailed);
+    }
+  };
+
   return (
     <div
       className="flex h-screen w-screen overflow-hidden"
@@ -143,7 +210,7 @@ export function App() {
         scan={scan}
         activeView={activeView}
         loading={loading}
-        onSelectView={setActiveView}
+        onSelectView={handleSelectView}
         onRefresh={fetchScan}
         onOpenSources={() => setSourcesOpen(true)}
       />
@@ -197,6 +264,22 @@ export function App() {
           />
         )}
 
+        {activeView.type === 'explore' && (
+          <ExploreView
+            scan={scan}
+            selectedSkillId={selectedRemoteSkill?.id ?? null}
+            refreshToken={exploreRefreshToken}
+            onSelectSkill={(skill) => {
+              setSelectedInstallId(null);
+              setSelectedRemoteSkill(skill);
+            }}
+            onOpenInstall={(skill) => setInstallRemoteTarget(skill)}
+            onOpenAddRepo={() => setAddRepoOpen(true)}
+            onRemoveCustomRepo={handleRemoveCustomRepo}
+            onNotify={notify}
+          />
+        )}
+
         {scan && activeView.type === 'agent' && (
           <AgentListView
             scan={scan}
@@ -209,7 +292,7 @@ export function App() {
         )}
       </main>
 
-      {/* Right Slide-Over Detail Drawer */}
+      {/* Right Slide-Over Detail Drawer (Local) */}
       <SkillDetailDrawer
         installId={selectedInstallId}
         refreshToken={refreshToken}
@@ -219,6 +302,15 @@ export function App() {
         onOpenSync={(inst) => setSyncTarget(inst)}
         onToggleSkill={handleToggleSkill}
         onDeleteSkill={(detail) => setDeleteTarget(detail)}
+        onNotify={notify}
+      />
+
+      {/* Right Slide-Over Detail Drawer (Remote Skill) */}
+      <RemoteSkillDrawer
+        skill={selectedRemoteSkill}
+        refreshToken={exploreRefreshToken}
+        onClose={() => setSelectedRemoteSkill(null)}
+        onOpenInstall={(skill) => setInstallRemoteTarget(skill)}
         onNotify={notify}
       />
 
@@ -272,6 +364,23 @@ export function App() {
           detail={deleteTarget}
           onClose={() => setDeleteTarget(null)}
           onConfirm={handleConfirmDelete}
+        />
+      )}
+
+      {installRemoteTarget && (
+        <InstallRemoteModal
+          skill={installRemoteTarget}
+          sources={scan?.sources ?? []}
+          allInstallations={scan?.installations ?? []}
+          onClose={() => setInstallRemoteTarget(null)}
+          onInstall={handleInstallRemote}
+        />
+      )}
+
+      {addRepoOpen && (
+        <AddRemoteRepoModal
+          onClose={() => setAddRepoOpen(false)}
+          onAdd={handleAddRemoteRepo}
         />
       )}
 

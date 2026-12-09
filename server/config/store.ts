@@ -1,7 +1,12 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import crypto from 'node:crypto';
-import type { AgentSource, CustomSourceInput } from '../../shared/types.js';
+import type {
+  AddRemoteCatalogInput,
+  AgentSource,
+  CustomSourceInput,
+  RemoteCatalog,
+} from '../../shared/types.js';
 import {
   PRESET_SOURCES,
   expandTilde,
@@ -9,6 +14,7 @@ import {
   getManagerStateDir,
   toDisplayPath,
 } from './registry.js';
+import { PRESET_REMOTE_CATALOGS, buildAdHocCatalog } from './remoteCatalogs.js';
 
 export interface CustomSourceRecord {
   id: string;
@@ -23,11 +29,13 @@ export interface CustomSourceRecord {
 export interface ManagerConfig {
   sourceOverrides: Record<string, { enabled: boolean }>;
   customSources: CustomSourceRecord[];
+  customRemoteCatalogs: RemoteCatalog[];
 }
 
 const DEFAULT_CONFIG: ManagerConfig = {
   sourceOverrides: {},
   customSources: [],
+  customRemoteCatalogs: [],
 };
 
 function getConfigPath(): string {
@@ -51,11 +59,15 @@ export async function loadConfig(): Promise<ManagerConfig> {
     return {
       sourceOverrides: parsed.sourceOverrides ?? {},
       customSources: Array.isArray(parsed.customSources) ? parsed.customSources : [],
+      customRemoteCatalogs: Array.isArray(parsed.customRemoteCatalogs)
+        ? parsed.customRemoteCatalogs
+        : [],
     };
   } catch {
     return {
       sourceOverrides: { ...DEFAULT_CONFIG.sourceOverrides },
       customSources: [],
+      customRemoteCatalogs: [],
     };
   }
 }
@@ -182,4 +194,64 @@ export async function removeCustomSource(sourceId: string): Promise<AgentSource[
   }
   await saveConfig(config);
   return getAllSources();
+}
+
+export async function getAllRemoteCatalogs(): Promise<RemoteCatalog[]> {
+  const config = await loadConfig();
+  const custom = config.customRemoteCatalogs.map((c) => ({
+    ...c,
+    vendor: 'custom' as const,
+    isCustom: true,
+  }));
+  return [...PRESET_REMOTE_CATALOGS, ...custom];
+}
+
+export async function addCustomRemoteCatalog(
+  input: AddRemoteCatalogInput
+): Promise<RemoteCatalog> {
+  if (!input || typeof input.repo !== 'string' || !input.repo.trim()) {
+    throw new Error('GitHub repository URL or "owner/repo" is required.');
+  }
+
+  const candidate = buildAdHocCatalog(input.repo, {
+    name: input.name,
+    vendorName: input.vendorName,
+    description: input.description,
+    branch: input.branch,
+    pathPrefix: input.pathPrefix,
+  });
+
+  const config = await loadConfig();
+  const allExisting = [...PRESET_REMOTE_CATALOGS, ...config.customRemoteCatalogs];
+
+  const isDuplicate = allExisting.some(
+    (c) =>
+      c.owner.toLowerCase() === candidate.owner.toLowerCase() &&
+      c.repo.toLowerCase() === candidate.repo.toLowerCase() &&
+      (c.pathPrefix ?? '').toLowerCase() === (candidate.pathPrefix ?? '').toLowerCase()
+  );
+
+  if (isDuplicate) {
+    throw new Error(
+      `Repository is already configured: ${candidate.owner}/${candidate.repo}${candidate.pathPrefix ? `/${candidate.pathPrefix}` : ''}`
+    );
+  }
+
+  config.customRemoteCatalogs.push(candidate);
+  await saveConfig(config);
+  return candidate;
+}
+
+export async function removeCustomRemoteCatalog(catalogId: string): Promise<RemoteCatalog[]> {
+  if (PRESET_REMOTE_CATALOGS.some((c) => c.id === catalogId)) {
+    throw new Error(`Cannot remove built-in remote catalog: ${catalogId}`);
+  }
+  const config = await loadConfig();
+  const before = config.customRemoteCatalogs.length;
+  config.customRemoteCatalogs = config.customRemoteCatalogs.filter((c) => c.id !== catalogId);
+  if (config.customRemoteCatalogs.length === before) {
+    throw new Error(`Custom remote catalog not found: ${catalogId}`);
+  }
+  await saveConfig(config);
+  return getAllRemoteCatalogs();
 }

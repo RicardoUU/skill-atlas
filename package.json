@@ -48,6 +48,7 @@
     "start": "node dist/server/cli/index.js ui --no-open",
     "test": "vitest run",
     "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p tsconfig.server.json",
+    "prepare": "npm run build",
     "prepublishOnly": "npm run typecheck && npm run build && npm test"
   },
   "dependencies": {

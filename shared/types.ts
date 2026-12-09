@@ -158,3 +158,116 @@ export interface ToggleSkillRequest {
 export interface DeleteSkillRequest {
   installId: string;
 }
+
+// ============================================================================
+// Official Skill Hub (Remote Explore & Install)
+// ============================================================================
+
+export type VendorId = 'github' | 'anthropic' | 'openai' | 'google' | 'custom';
+
+export interface RemoteCatalog {
+  id: string;
+  vendor: VendorId;
+  vendorName: string;
+  name: string;
+  description: string;
+  owner: string;
+  repo: string;
+  branch: string;
+  pathPrefix?: string;
+  repoUrl: string;
+  archived?: boolean;
+  isCustom?: boolean;
+}
+
+export interface AddRemoteCatalogInput {
+  repo: string;
+  name?: string;
+  vendorName?: string;
+  description?: string;
+  branch?: string;
+  pathPrefix?: string;
+}
+
+export interface RemoteSkillFileEntry {
+  name: string;
+  relPath: string;
+  size: number;
+}
+
+export interface RemoteSkillSummary {
+  id: string; // `${catalogId}::${skillPath}`
+  catalogId: string;
+  vendor: VendorId;
+  vendorName: string;
+  catalogName: string;
+  owner: string;
+  repo: string;
+  branch: string;
+  folderName: string;
+  skillPath: string; // repo-relative directory path, e.g. 'skills/git-commit'
+  category?: string; // e.g. '.curated' or plugin name
+  name: string;
+  description: string;
+  fileCount: number;
+  totalSizeBytes: number;
+  githubUrl: string;
+  installedLocally: boolean;
+  installedAgents: string[];
+}
+
+export interface RemoteCatalogResult {
+  catalog: RemoteCatalog;
+  skills: RemoteSkillSummary[];
+  fetchedAt: string | null;
+  fromCache: boolean;
+  error?: string;
+}
+
+export interface ExploreSkillsResponse {
+  results: RemoteCatalogResult[];
+  totalSkills: number;
+  hasGitHubToken: boolean;
+}
+
+export interface RemoteSkillDetail {
+  skill: RemoteSkillSummary;
+  rawContent: string;
+  markdownBody: string;
+  frontmatter: SkillFrontmatter;
+  files: RemoteSkillFileEntry[];
+}
+
+export interface RemoteSkillFileContent {
+  relPath: string;
+  content: string;
+  truncated: boolean;
+}
+
+export interface InstallRemoteSkillRequest {
+  catalogId: string;
+  skillPath: string;
+  destSourceId?: string; // default 'universal-agents'
+  linkSourceIds?: string[]; // e.g. ['claude-code', 'antigravity-user']
+  overwrite?: boolean;
+}
+
+export interface InstallRemoteSkillLinkResult {
+  sourceId: string;
+  sourceName: string;
+  action: 'created' | 'overwritten' | 'skipped';
+  reason?: string;
+}
+
+export interface InstallRemoteSkillResult {
+  catalogId: string;
+  skillPath: string;
+  folderName: string;
+  destSourceId: string;
+  destPath: string;
+  fileCount: number;
+  totalSizeBytes: number;
+  overwritten: boolean;
+  trashPath?: string;
+  links: InstallRemoteSkillLinkResult[];
+}

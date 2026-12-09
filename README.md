@@ -24,6 +24,7 @@ If you use multiple local AI coding agents (**Antigravity / Gemini**, **Claude C
   - **Cross-agent distribution (`sync`)**: Symlink or copy skills to target agents.
   - **Safe delete**: Unlinking a symlink never touches its target; deleting a physical directory checks reverse symlink references and moves it to `~/.skill-manager/trash/`.
   - **Read-only guardrails**: Built-in and plugin-managed directories are strictly read-only.
+- **Official Skill Hub (`explore` & `install`)** — Browse official open-source skill catalogs from **GitHub Copilot**, **Anthropic (Claude)**, **OpenAI**, and **Google Labs Stitch** (plus any custom GitHub repo, with a quick link to **Tencent SkillHub**), preview `SKILL.md` and bundled files online, see which skills are already installed locally, and one-click install into `~/.agents/skills` with automatic symlinks to chosen agents.
 - **Both CLI & Web UI** — Scriptable terminal commands (`--json` supported everywhere) plus `skill-atlas ui` for a warm editorial dashboard built with [Claude `DESIGN.md`](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/claude/DESIGN.md).
 
 ---
@@ -104,7 +105,41 @@ skill-atlas delete code-review --agent cursor --yes
 skill-atlas sources ls
 skill-atlas sources enable copilot
 skill-atlas sources add "Workspace Skills" ~/my-repo/.agents/skills
+
+# Explore official & custom GitHub skill hubs
+skill-atlas explore
+skill-atlas explore --catalog anthropic --query pdf
+skill-atlas explore --refresh --json
+
+# Manage remote GitHub skill repositories
+skill-atlas explore repos
+skill-atlas explore repos add owner/my-skills --name "My Team Skills"
+skill-atlas explore repos remove custom-owner-my-skills
+
+# Install a skill from an official catalog ID or arbitrary owner/repo
+skill-atlas install github-copilot git-commit --to claude-code,antigravity-user
+skill-atlas install owner/my-skills my-skill --dest universal-agents --overwrite
 ```
+
+---
+
+## Official Skill Hub
+
+Browse and install skills directly from curated official GitHub repositories or your own custom repos in both the Web Dashboard (**Official Hub**) and CLI (`skill-atlas explore` / `skill-atlas install`):
+
+| Vendor | Catalog ID | Repository | Path Prefix |
+| --- | --- | --- | --- |
+| **GitHub Copilot** | `github-copilot` | [`github/awesome-copilot`](https://github.com/github/awesome-copilot) | `skills/` |
+| **Anthropic (Claude)** | `anthropic` | [`anthropics/skills`](https://github.com/anthropics/skills) | `skills/` |
+| **OpenAI (Plugins)** | `openai-plugins` | [`openai/plugins`](https://github.com/openai/plugins) | `plugins/` |
+| **OpenAI (Skills)** | `openai-skills` | [`openai/skills`](https://github.com/openai/skills) | `skills/` |
+| **Google Labs Stitch** | `google-stitch` | [`google-labs-code/stitch-skills`](https://github.com/google-labs-code/stitch-skills) | `plugins/` |
+| **Custom GitHub Repos** | `custom-*` | Any `owner/repo` or GitHub `/tree/<branch>/<subpath>` URL | Auto-detected |
+
+The Web Dashboard also includes a quick-access link to **[Tencent SkillHub](https://skillhub.tencent.com)**.
+
+- **Rate-limit friendly**: Uses a single Git Trees API call per repo, fetches `SKILL.md` previews and installs via `raw.githubusercontent.com`, auto-detects `GITHUB_TOKEN` / `GH_TOKEN` / `gh auth token`, and caches indexes for 6 hours under `~/.skill-manager/cache/explore/`.
+- **Safe installs**: Rejects `..` path traversal, verifies `SKILL.md` in a staging directory first, and backs up existing copies to `~/.skill-manager/trash/` before overwriting when `--overwrite` is enabled.
 
 ---
 
@@ -131,7 +166,8 @@ skill-atlas sources add "Workspace Skills" ~/my-repo/.agents/skills
 
 - The local HTTP API binds strictly to **`127.0.0.1`** and validates every file mutation against configured writable roots.
 - All manager state lives cleanly under `~/.skill-manager/`:
-  - `config.json` — Enabled sources and custom scan directories
+  - `config.json` — Enabled sources, custom scan directories, and custom remote GitHub catalogs
+  - `cache/explore/` — 6-hour disk cache for Official Skill Hub repository indexes
   - `disabled/` — Stashed disabled skills + original symlink metadata
   - `trash/` — Timestamped backups for overwritten or deleted physical directories
 

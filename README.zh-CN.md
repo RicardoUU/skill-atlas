@@ -24,6 +24,7 @@
   - **跨工具分发（`sync`）**：一键通过相对软链接（推荐）或独立复制分发到目标 Agent。
   - **安全删除**：移除软链不伤源文件；删除实体目录前检测反向软链引用并移入 `~/.skill-manager/trash/` 备份。
   - **只读隔离保护**：内置与插件托管目录强制只读，杜绝误改误删。
+- **官方 Skill 广场（`explore` / `install`）**：内置 **GitHub Copilot**、**Anthropic (Claude)**、**OpenAI**、**Google Labs Stitch** 四大官方开源仓库及自定义 GitHub 仓库（Web 顶部同时提供 **腾讯 SkillHub** 直达入口），支持在线预览 `SKILL.md` 与附带文件、自动比对本机安装状态，并一键安全下载至 `~/.agents/skills` 同时软链分发到选定 Agent。
 - **CLI + Web 双栖体验**：全套脚本友好的终端子命令（均支持 `--json`），同时内置 `skill-atlas ui` 一键打开遵循 [Claude `DESIGN.md`](https://github.com/VoltAgent/awesome-design-md/blob/main/design-md/claude/DESIGN.md) 规范的温暖羊皮纸风格 Web 控制台。
 
 ---
@@ -104,7 +105,41 @@ skill-atlas delete code-review --agent cursor --yes
 skill-atlas sources ls
 skill-atlas sources enable copilot
 skill-atlas sources add "Workspace Skills" ~/my-repo/.agents/skills
+
+# 浏览官方与自定义 GitHub Skill 广场
+skill-atlas explore
+skill-atlas explore --catalog anthropic --query pdf
+skill-atlas explore --refresh --json
+
+# 管理远程 GitHub Skill 仓库
+skill-atlas explore repos
+skill-atlas explore repos add owner/my-skills --name "团队技能库"
+skill-atlas explore repos remove custom-owner-my-skills
+
+# 从官方仓库 ID 或任意 owner/repo 一键安装到本地并分发软链
+skill-atlas install github-copilot git-commit --to claude-code,antigravity-user
+skill-atlas install owner/my-skills my-skill --dest universal-agents --overwrite
 ```
+
+---
+
+## 官方 Skill 广场（Official Hub）
+
+在 Web 控制台（**官方技能广场**）与 CLI（`skill-atlas explore` / `skill-atlas install`）中均可直接浏览并一键安装主流官方开源 Skill 仓库与自定义 GitHub 仓库：
+
+| 生态厂商 | 预设 ID | GitHub 仓库 | 扫描目录 |
+| --- | --- | --- | --- |
+| **GitHub Copilot** | `github-copilot` | [`github/awesome-copilot`](https://github.com/github/awesome-copilot) | `skills/` |
+| **Anthropic (Claude)** | `anthropic` | [`anthropics/skills`](https://github.com/anthropics/skills) | `skills/` |
+| **OpenAI (Plugins)** | `openai-plugins` | [`openai/plugins`](https://github.com/openai/plugins) | `plugins/` |
+| **OpenAI (Skills)** | `openai-skills` | [`openai/skills`](https://github.com/openai/skills) | `skills/` |
+| **Google Labs Stitch** | `google-stitch` | [`google-labs-code/stitch-skills`](https://github.com/google-labs-code/stitch-skills) | `plugins/` |
+| **自定义 GitHub 仓库** | `custom-*` | 支持任意 `owner/repo` 或 `/tree/<branch>/<subpath>` 链接 | 自动解析 |
+
+Web 控制台顶部同时提供 **[腾讯 SkillHub](https://skillhub.tencent.com)** 直达跳转入口。
+
+- **低配额消耗与本地缓存**：每个仓库仅调用 1 次 Git Trees API，`SKILL.md` 预览与下载均直连 `raw.githubusercontent.com`，自动探测 `GITHUB_TOKEN` / `GH_TOKEN` / `gh auth token`，索引默认在 `~/.skill-manager/cache/explore/` 本地缓存 6 小时。
+- **安全可逆安装**：安装前拦截 `..` 路径穿越并在临时目录校验 `SKILL.md`；默认禁止覆盖同名 Skill，开启 `--overwrite` 时先将旧版备份至 `~/.skill-manager/trash/`。
 
 ---
 
@@ -131,7 +166,8 @@ skill-atlas sources add "Workspace Skills" ~/my-repo/.agents/skills
 
 - 本地服务仅绑定 **`127.0.0.1`** 回环地址，所有写操作均受路径白名单与只读源护栏保护。
 - 所有管理工具状态统一存放在 `~/.skill-manager/`：
-  - `config.json`：数据源开关与自定义扫描目录
+  - `config.json`：数据源开关、自定义扫描目录与自定义远程 GitHub 仓库
+  - `cache/explore/`：官方 Skill 广场 6 小时本地磁盘缓存
   - `disabled/`：已停用 Skill 暂存与原始软链元数据
   - `trash/`：覆盖或删除实体目录时的时间戳备份
 

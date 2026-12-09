@@ -20,6 +20,7 @@ export const translations = {
     navGlobal: '全局视角',
     navCatalog: '统一目录',
     navDiagnostics: '健康与诊断',
+    navExplore: '官方技能广场',
     navHealthyBadge: '正常',
     navAgents: '本地 Agent 工具',
     navDisabledCount: (n: number) => `${n} 个已禁用`,
@@ -222,6 +223,110 @@ export const translations = {
     toastCopied: '路径已复制到剪贴板',
     toastCopyFailed: '复制失败',
     toastFileReadFailed: '读取文件失败',
+
+    // Official Skill Hub (Explore View)
+    exploreEyebrow: 'OFFICIAL SKILL HUB',
+    exploreTitle: '官方技能广场',
+    exploreSubtitle:
+      '统一浏览 GitHub Copilot、Anthropic (Claude)、OpenAI、Google Labs Stitch 四大官方开源仓库与自定义 GitHub 仓库。支持在线预览 SKILL.md 与附带源码，一键安装并软链分发到本地 Agent。',
+    exploreTencentLink: '腾讯 SkillHub',
+    exploreTencentTooltip: '在新标签页打开腾讯 SkillHub 官网',
+    exploreAddRepoBtn: '添加 GitHub 仓库',
+    exploreRefreshBtn: '刷新索引',
+    exploreRefreshingBtn: '刷新中...',
+    exploreVendorAll: (n: number) => `全部 (${n})`,
+    exploreVendorGithub: 'GitHub Copilot',
+    exploreVendorAnthropic: 'Anthropic (Claude)',
+    exploreVendorOpenai: 'OpenAI',
+    exploreVendorGoogle: 'Google Labs Stitch',
+    exploreVendorCustom: '自定义仓库',
+    exploreAllSubRepos: (n: number) => `全部子仓库 (${n})`,
+    exploreSearchPlaceholder: '搜索远程 Skill 名称、描述、分类或仓库...',
+    exploreFilterAll: '全部状态',
+    exploreFilterUninstalled: '仅看未安装',
+    exploreFilterInstalled: '仅看已安装',
+    exploreShowingCount: (shown: number, total: number) => `显示 ${shown} / ${total} 个 Skill`,
+    exploreShowMore: (remaining: number) => `加载更多（剩余 ${remaining} 个）`,
+    exploreCachedBadge: '本地缓存',
+    exploreLiveBadge: '实时索引',
+    exploreArchivedBadge: '参考归档',
+    exploreCustomBadge: '自定义',
+    exploreRemoveCustomRepo: '移除自定义仓库',
+    exploreOpenRepo: '打开仓库',
+    exploreInstalledBadge: '已安装',
+    exploreInstalledWithAgents: (agents: string) => `已安装 · ${agents}`,
+    exploreInstallBtn: '安装',
+    exploreReinstallBtn: '重新安装',
+    exploreLoadingTitle: '正在拉取官方 Skill 仓库索引...',
+    exploreLoadingDesc: '首次拉取通过 GitHub Git Trees API 索引并缓存至本地（6 小时有效）',
+    explorePartialErrorTitle: '部分仓库拉取失败',
+    exploreEmptyTitle: '没有匹配的远程 Skill',
+    exploreEmptyDesc: '尝试清空搜索关键词、切换厂商或刷新索引。',
+    exploreNoDescription: '（暂无简介，点击查看完整 SKILL.md）',
+    exploreTokenHintAuth: '已检测到 GitHub Token（高配额）',
+    exploreTokenHintAnon: '匿名模式（60次/小时 · 已启用 6h 本地缓存）',
+    exploreCatalogUpdated: (time: string) => `索引于 ${time}`,
+
+    // Remote Skill Drawer
+    remoteDrawerTitleFallback: '远程 Skill 预览',
+    remoteDrawerInstallBtn: '一键安装到本地',
+    remoteDrawerReinstallBtn: '重新安装 / 分发',
+    remoteDrawerOpenGithub: '在 GitHub 查看',
+    remoteDrawerTabPreview: '预览与元数据',
+    remoteDrawerTabFiles: (n: number) => `附带文件 (${n})`,
+    remoteDrawerLoading: '正在从 GitHub 拉取 SKILL.md 与文件列表...',
+    remoteDrawerSourceLabel: 'GITHUB 源码仓库',
+    remoteDrawerBranchLabel: '分支',
+    remoteDrawerPathLabel: '目录路径',
+    remoteDrawerInstalledBannerTitle: '本机已安装：',
+    remoteDrawerInstalledBannerBody: (agents: string) =>
+      `已检测到安装在 ${agents}。点击上方按钮可重新安装或补充软链到其他 Agent。`,
+    remoteDrawerInstalledBannerGeneric:
+      '已检测到本机存在同名 Skill。点击上方按钮可重新安装或同步到其他 Agent。',
+    remoteDrawerFrontmatter: 'FRONTMATTER',
+    remoteDrawerFilesHint: '点击任意文件在线预览远程源码：',
+    remoteDrawerNoFiles: '未列出附带文件',
+    remoteDrawerLoadingFile: '正在从 GitHub 加载文件内容...',
+    remoteDrawerRetry: '重试加载',
+    remoteDrawerNoBody: '此 SKILL.md 暂无正文内容。',
+
+    // Install Remote Modal
+    installModalTitle: '安装远程 Skill 到本地',
+    installModalSubtitle: (repo: string, folder: string) => `${folder} · 来自 ${repo}`,
+    installModalDestLabel: '存放实体目录',
+    installModalDestHubTag: '推荐中央源',
+    installModalLinksLabel: '安装后同步软链到以下本地 Agent',
+    installModalLinksHint: '使用相对路径符号链接指向实体目录，保持单一事实来源、零版本漂移。',
+    installModalNoAgents: '暂无其他可写本地 Agent 目录',
+    installModalAlreadyExists: '已存在同名',
+    installModalOverwriteLabel:
+      '允许覆盖已存在的同名目录（覆盖前旧版本会自动备份至 ~/.skill-manager/trash/）',
+    installModalSubmitting: '正在下载并安装...',
+    installModalSubmit: (linkCount: number) =>
+      linkCount > 0 ? `安装并软链 (${linkCount})` : '下载安装到本地',
+    installModalSelectAll: '全选',
+    installModalClearAll: '清空',
+
+    // Add Remote Repo Modal
+    addRepoTitle: '添加自定义 GitHub Skill 仓库',
+    addRepoSubtitle: '添加任意包含 SKILL.md 的公开 GitHub 仓库到官方技能广场',
+    addRepoInputLabel: 'GitHub 仓库地址或 owner/repo',
+    addRepoInputPlaceholder: '例如 owner/repo 或 https://github.com/owner/repo/tree/main/skills',
+    addRepoNameLabel: '显示名称（可选）',
+    addRepoNamePlaceholder: '例如：团队内部 Skills',
+    addRepoHint:
+      '支持 owner/repo、https://github.com/owner/repo 或 https://github.com/owner/repo/tree/<branch>/<subpath>',
+    addRepoSubmitting: '正在添加...',
+    addRepoSubmit: '添加到广场',
+
+    // Explore Toasts
+    toastRemoteInstalled: (folder: string, linkCount: number) =>
+      linkCount > 0
+        ? `已安装 ${folder} 并创建 ${linkCount} 个 Agent 软链`
+        : `已安装 ${folder} 到本地`,
+    toastRemoteRepoAdded: (name: string) => `已添加远程仓库「${name}」`,
+    toastRemoteRepoRemoved: '已移除自定义远程仓库',
+    toastRemoteRefreshed: '官方技能广场索引已刷新',
   },
 
   en: {
@@ -241,6 +346,7 @@ export const translations = {
     navGlobal: 'GLOBAL VIEWS',
     navCatalog: 'Unified Catalog',
     navDiagnostics: 'Diagnostics',
+    navExplore: 'Official Hub',
     navHealthyBadge: 'OK',
     navAgents: 'LOCAL AGENTS',
     navDisabledCount: (n: number) => `${n} disabled`,
@@ -443,6 +549,112 @@ export const translations = {
     toastCopied: 'Path copied to clipboard',
     toastCopyFailed: 'Copy failed',
     toastFileReadFailed: 'Failed to read file',
+
+    // Official Skill Hub (Explore View)
+    exploreEyebrow: 'OFFICIAL SKILL HUB',
+    exploreTitle: 'Official Skill Hub',
+    exploreSubtitle:
+      'Browse official open-source skill repositories from GitHub Copilot, Anthropic (Claude), OpenAI, Google Labs Stitch, plus custom GitHub repos. Preview SKILL.md online and install directly to your local agents.',
+    exploreTencentLink: 'Tencent SkillHub',
+    exploreTencentTooltip: 'Open Tencent SkillHub website in a new tab',
+    exploreAddRepoBtn: 'Add GitHub Repo',
+    exploreRefreshBtn: 'Refresh',
+    exploreRefreshingBtn: 'Refreshing...',
+    exploreVendorAll: (n: number) => `All (${n})`,
+    exploreVendorGithub: 'GitHub Copilot',
+    exploreVendorAnthropic: 'Anthropic (Claude)',
+    exploreVendorOpenai: 'OpenAI',
+    exploreVendorGoogle: 'Google Labs Stitch',
+    exploreVendorCustom: 'Custom Repos',
+    exploreAllSubRepos: (n: number) => `All Repos (${n})`,
+    exploreSearchPlaceholder: 'Search remote skill name, description, category, or repo...',
+    exploreFilterAll: 'All',
+    exploreFilterUninstalled: 'Not Installed',
+    exploreFilterInstalled: 'Installed',
+    exploreShowingCount: (shown: number, total: number) => `Showing ${shown} of ${total} skills`,
+    exploreShowMore: (remaining: number) => `Show more (${remaining} remaining)`,
+    exploreCachedBadge: 'Cached',
+    exploreLiveBadge: 'Live',
+    exploreArchivedBadge: 'Archive',
+    exploreCustomBadge: 'Custom',
+    exploreRemoveCustomRepo: 'Remove custom repo',
+    exploreOpenRepo: 'Open repo',
+    exploreInstalledBadge: 'Installed',
+    exploreInstalledWithAgents: (agents: string) => `Installed · ${agents}`,
+    exploreInstallBtn: 'Install',
+    exploreReinstallBtn: 'Reinstall',
+    exploreLoadingTitle: 'Fetching official skill repositories...',
+    exploreLoadingDesc:
+      'First fetch indexes via GitHub Git Trees API and caches locally for 6 hours',
+    explorePartialErrorTitle: 'Some repositories failed to load',
+    exploreEmptyTitle: 'No matching remote skills',
+    exploreEmptyDesc: 'Try clearing your search query, switching vendors, or refreshing the index.',
+    exploreNoDescription: '(No description — click to inspect SKILL.md)',
+    exploreTokenHintAuth: 'GitHub token detected (higher rate limit)',
+    exploreTokenHintAnon: 'Anonymous mode (60 req/hr · 6h local cache active)',
+    exploreCatalogUpdated: (time: string) => `Indexed ${time}`,
+
+    // Remote Skill Drawer
+    remoteDrawerTitleFallback: 'Remote Skill Preview',
+    remoteDrawerInstallBtn: 'Install Locally',
+    remoteDrawerReinstallBtn: 'Reinstall / Sync',
+    remoteDrawerOpenGithub: 'Open on GitHub',
+    remoteDrawerTabPreview: 'Preview & Metadata',
+    remoteDrawerTabFiles: (n: number) => `Files (${n})`,
+    remoteDrawerLoading: 'Fetching SKILL.md and file list from GitHub...',
+    remoteDrawerSourceLabel: 'GITHUB REPOSITORY',
+    remoteDrawerBranchLabel: 'Branch',
+    remoteDrawerPathLabel: 'Path',
+    remoteDrawerInstalledBannerTitle: 'Installed locally:',
+    remoteDrawerInstalledBannerBody: (agents: string) =>
+      `Found in ${agents}. Click above to reinstall or symlink to additional agents.`,
+    remoteDrawerInstalledBannerGeneric:
+      'A skill with this folder name is already installed locally. Click above to reinstall or sync to other agents.',
+    remoteDrawerFrontmatter: 'FRONTMATTER',
+    remoteDrawerFilesHint: 'Click any file to preview its remote source:',
+    remoteDrawerNoFiles: 'No files listed',
+    remoteDrawerLoadingFile: 'Loading remote file content...',
+    remoteDrawerRetry: 'Retry',
+    remoteDrawerNoBody: 'This SKILL.md has no markdown body content.',
+
+    // Install Remote Modal
+    installModalTitle: 'Install Remote Skill Locally',
+    installModalSubtitle: (repo: string, folder: string) => `${folder} · from ${repo}`,
+    installModalDestLabel: 'Destination directory',
+    installModalDestHubTag: 'Recommended Hub',
+    installModalLinksLabel: 'Auto-symlink to local agents after install',
+    installModalLinksHint:
+      'Creates relative symlinks pointing to the destination directory for a single source of truth with zero drift.',
+    installModalNoAgents: 'No other writable local agent directories available',
+    installModalAlreadyExists: 'Already exists',
+    installModalOverwriteLabel:
+      'Overwrite existing directory with same name (previous copy is backed up to ~/.skill-manager/trash/)',
+    installModalSubmitting: 'Downloading & installing...',
+    installModalSubmit: (linkCount: number) =>
+      linkCount > 0 ? `Install & Symlink (${linkCount})` : 'Install Locally',
+    installModalSelectAll: 'Select all',
+    installModalClearAll: 'Clear',
+
+    // Add Remote Repo Modal
+    addRepoTitle: 'Add Custom GitHub Skill Repo',
+    addRepoSubtitle: 'Add any public GitHub repository containing SKILL.md folders to the hub',
+    addRepoInputLabel: 'GitHub Repository URL or owner/repo',
+    addRepoInputPlaceholder: 'e.g. owner/repo or https://github.com/owner/repo/tree/main/skills',
+    addRepoNameLabel: 'Display Name (Optional)',
+    addRepoNamePlaceholder: 'e.g. Team Internal Skills',
+    addRepoHint:
+      'Supports owner/repo, https://github.com/owner/repo, or https://github.com/owner/repo/tree/<branch>/<subpath>',
+    addRepoSubmitting: 'Adding...',
+    addRepoSubmit: 'Add to Hub',
+
+    // Explore Toasts
+    toastRemoteInstalled: (folder: string, linkCount: number) =>
+      linkCount > 0
+        ? `Installed ${folder} and symlinked to ${linkCount} agent${linkCount === 1 ? '' : 's'}`
+        : `Installed ${folder} locally`,
+    toastRemoteRepoAdded: (name: string) => `Added remote repository "${name}"`,
+    toastRemoteRepoRemoved: 'Removed custom remote repository',
+    toastRemoteRefreshed: 'Official Skill Hub index refreshed',
   },
 } as const;
 

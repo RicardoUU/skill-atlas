@@ -4,6 +4,13 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Command } from 'commander';
 import {
+  runExploreCommand,
+  runExploreReposAdd,
+  runExploreReposList,
+  runExploreReposRemove,
+  runInstallCommand,
+} from './commands/explore.js';
+import {
   runDoctorCommand,
   runListCommand,
   runOverview,
@@ -57,6 +64,7 @@ const program = new Command();
 
 program
   .name('skill-atlas')
+  .enablePositionalOptions()
   .description(
     'Local AI Agent Skill Manager — inspect, diagnose, and safely manage skills across Antigravity, Claude Code, Codex, Cursor, Trae, and ~/.agents.'
   )
@@ -173,5 +181,57 @@ sourcesCmd
   .command('remove <sourceId>')
   .description('Remove a custom scan source')
   .action(wrapAction(runSourcesRemove));
+
+const exploreCmd = program
+  .command('explore')
+  .description('Browse official & custom GitHub skill catalogs')
+  .option(
+    '-c, --catalog <id-or-vendor>',
+    'Filter by catalog ID, vendor (github|anthropic|openai|google|custom), or owner/repo'
+  )
+  .option('-q, --query <text>', 'Filter remote skills by keyword')
+  .option('--refresh', 'Bypass local 6h cache and re-fetch from GitHub')
+  .option('--json', 'Output machine-readable JSON')
+  .action(wrapAction(runExploreCommand));
+
+const exploreReposCmd = exploreCmd
+  .command('repos')
+  .description('List and manage remote GitHub skill repositories');
+
+exploreReposCmd
+  .command('ls', { isDefault: true })
+  .description('List built-in official and custom remote GitHub repositories')
+  .option('--json', 'Output machine-readable JSON')
+  .action(wrapAction(runExploreReposList));
+
+exploreReposCmd
+  .command('add <repo>')
+  .description('Add a custom GitHub skill repository (owner/repo or https://github.com/...)')
+  .option('-n, --name <label>', 'Optional display name for the repository')
+  .option('-b, --branch <branch>', 'Optional branch override (defaults to main / repo default)')
+  .option('--path <prefix>', 'Optional path prefix within the repository')
+  .option('--json', 'Output machine-readable JSON')
+  .action(wrapAction(runExploreReposAdd));
+
+exploreReposCmd
+  .command('remove <id>')
+  .description('Remove a custom remote GitHub repository')
+  .option('--json', 'Output machine-readable JSON')
+  .action(wrapAction(runExploreReposRemove));
+
+program
+  .command('install <catalog-or-repo> <skill-name>')
+  .description('Install a skill from an official catalog ID or GitHub repo (owner/repo)')
+  .option(
+    '--dest <sourceId>',
+    'Destination source ID (defaults to universal-agents / ~/.agents/skills)'
+  )
+  .option(
+    '--to <sourceIds>',
+    'Comma-separated local agent source IDs to symlink into (e.g. claude-code,cursor)'
+  )
+  .option('--overwrite', 'Backup existing local copy to ~/.skill-manager/trash and overwrite')
+  .option('--json', 'Output machine-readable JSON')
+  .action(wrapAction(runInstallCommand));
 
 program.parseAsync(process.argv);

@@ -1,7 +1,14 @@
 import type {
+  AddRemoteCatalogInput,
   AgentSource,
   CustomSourceInput,
   DedupeSkillRequest,
+  ExploreSkillsResponse,
+  InstallRemoteSkillRequest,
+  InstallRemoteSkillResult,
+  RemoteCatalog,
+  RemoteSkillDetail,
+  RemoteSkillFileContent,
   ScanResult,
   SkillDetailResponse,
   SyncSkillRequest,
@@ -115,6 +122,55 @@ export const api = {
   removeCustomSource(sourceId: string): Promise<{ sources: AgentSource[] }> {
     return request(`/api/sources/${encodeURIComponent(sourceId)}`, {
       method: 'DELETE',
+    });
+  },
+
+  // Official Skill Hub (Remote Explore & Install)
+  getExploreCatalogs(): Promise<{ catalogs: RemoteCatalog[] }> {
+    return request('/api/explore/catalogs');
+  },
+
+  addRemoteCatalog(
+    input: AddRemoteCatalogInput
+  ): Promise<{ catalog: RemoteCatalog; catalogs: RemoteCatalog[] }> {
+    return request('/api/explore/catalogs', {
+      method: 'POST',
+      body: JSON.stringify(input),
+    });
+  },
+
+  removeRemoteCatalog(catalogId: string): Promise<{ catalogs: RemoteCatalog[] }> {
+    return request(`/api/explore/catalogs/${encodeURIComponent(catalogId)}`, {
+      method: 'DELETE',
+    });
+  },
+
+  exploreSkills(opts?: { catalogId?: string; refresh?: boolean }): Promise<ExploreSkillsResponse> {
+    const params = new URLSearchParams();
+    if (opts?.catalogId) params.set('catalogId', opts.catalogId);
+    if (opts?.refresh) params.set('refresh', '1');
+    const qs = params.toString();
+    return request<ExploreSkillsResponse>(`/api/explore/skills${qs ? `?${qs}` : ''}`);
+  },
+
+  getRemoteSkillDetail(catalogId: string, skillPath: string): Promise<RemoteSkillDetail> {
+    const params = new URLSearchParams({ catalogId, skillPath });
+    return request<RemoteSkillDetail>(`/api/explore/detail?${params.toString()}`);
+  },
+
+  readRemoteSkillFile(
+    catalogId: string,
+    skillPath: string,
+    relPath: string
+  ): Promise<RemoteSkillFileContent> {
+    const params = new URLSearchParams({ catalogId, skillPath, relPath });
+    return request<RemoteSkillFileContent>(`/api/explore/file?${params.toString()}`);
+  },
+
+  installRemoteSkill(payload: InstallRemoteSkillRequest): Promise<InstallRemoteSkillResult> {
+    return request<InstallRemoteSkillResult>('/api/explore/install', {
+      method: 'POST',
+      body: JSON.stringify(payload),
     });
   },
 };

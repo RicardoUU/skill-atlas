@@ -1,6 +1,7 @@
 import type { AgentSource, ScanResult } from '@shared/types';
 import {
   Activity,
+  Compass,
   FolderCog,
   Languages,
   Layers,
@@ -14,6 +15,7 @@ import { SpikeMark } from './BrandMark';
 export type NavView =
   | { type: 'matrix' }
   | { type: 'diagnostics' }
+  | { type: 'explore' }
   | { type: 'agent'; agentGroup: string };
 
 interface SidebarProps {
@@ -224,6 +226,28 @@ export function Sidebar({
                 {t.navHealthyBadge}
               </span>
             )}
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onSelectView({ type: 'explore' })}
+            className="flex w-full items-center justify-between rounded-lg px-2.5 py-2 text-left text-[13.5px] font-medium transition-colors cursor-pointer"
+            style={{
+              backgroundColor:
+                activeView.type === 'explore' ? 'var(--color-surface-card)' : 'transparent',
+              color: activeView.type === 'explore' ? 'var(--color-ink)' : 'var(--color-body)',
+            }}
+          >
+            <span className="flex items-center gap-2.5">
+              <Compass
+                size={15}
+                style={{
+                  color:
+                    activeView.type === 'explore' ? 'var(--color-primary)' : 'var(--color-muted)',
+                }}
+              />
+              {t.navExplore}
+            </span>
           </button>
         </div>
 

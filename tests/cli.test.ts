@@ -38,10 +38,163 @@ describe('skill-atlas CLI end-to-end', () => {
     expect(help.stdout).toContain('skill-atlas');
     expect(help.stdout).toContain('doctor');
     expect(help.stdout).toContain('ui');
+    expect(help.stdout).toContain('explore');
+    expect(help.stdout).toContain('install');
 
     const overview = await runCli([]);
     expect(overview.stdout).toContain('Skill Atlas');
     expect(overview.stdout).toContain('Unique skills:');
+  });
+
+  it('shows explore and install command help and manages remote repos offline', async () => {
+    const exploreHelp = await runCli(['explore', '--help']);
+    expect(exploreHelp.stdout).toContain('--catalog');
+    expect(exploreHelp.stdout).toContain('--query');
+    expect(exploreHelp.stdout).toContain('--refresh');
+    expect(exploreHelp.stdout).toContain('repos');
+
+    const installHelp = await runCli(['install', '--help']);
+    expect(installHelp.stdout).toContain('<catalog-or-repo>');
+    expect(installHelp.stdout).toContain('<skill-name>');
+    expect(installHelp.stdout).toContain('--dest');
+    expect(installHelp.stdout).toContain('--to');
+    expect(installHelp.stdout).toContain('--overwrite');
+
+    // Default `explore repos` renders table with preset official repos
+    const reposTable = await runCli(['explore', 'repos']);
+    expect(reposTable.stdout).toContain('github-copilot');
+    expect(reposTable.stdout).toContain('anthropic');
+    expect(reposTable.stdout).toContain('openai-plugins');
+    expect(reposTable.stdout).toContain('openai-skills');
+    expect(reposTable.stdout).toContain('google-stitch');
+
+    // Both `explore repos --json` and `explore repos ls --json` work cleanly
+    const reposJsonDefault = await runCli(['explore', 'repos', '--json']);
+    const presetCatalogs = JSON.parse(reposJsonDefault.stdout) as Array<{
+      id: string;
+      isCustom?: boolean;
+      owner: string;
+      repo: string;
+      branch: string;
+      pathPrefix?: string;
+    }>;
+    expect(presetCatalogs.map((c) => c.id)).toEqual(
+      expect.arrayContaining([
+        'github-copilot',
+        'anthropic',
+        'openai-plugins',
+        'openai-skills',
+        'google-stitch',
+      ])
+    );
+
+    const reposJsonExplicit = await runCli(['explore', 'repos', 'ls', '--json']);
+    expect(JSON.parse(reposJsonExplicit.stdout)).toHaveLength(presetCatalogs.length);
+
+    // Add a custom GitHub repo with URL + subpath + custom display name
+    const addRes = await runCli([
+      'explore',
+      'repos',
+      'add',
+      'https://github.com/acme-org/team-skills/tree/dev/custom-skills',
+      '--name',
+      'Acme Team Skills',
+      '--json',
+    ]);
+    const added = JSON.parse(addRes.stdout) as {
+      id: string;
+      name: string;
+      owner: string;
+      repo: string;
+      branch: string;
+      pathPrefix?: string;
+      isCustom?: boolean;
+    };
+    expect(added.isCustom).toBe(true);
+    expect(added.name).toBe('Acme Team Skills');
+    expect(added.owner).toBe('acme-org');
+    expect(added.repo).toBe('team-skills');
+    expect(added.branch).toBe('dev');
+    expect(added.pathPrefix).toBe('custom-skills');
+
+    // Duplicate add should fail cleanly
+    await expect(
+      runCli([
+        'explore',
+        'repos',
+        'add',
+        'https://github.com/acme-org/team-skills/tree/dev/custom-skills',
+      ])
+    ).rejects.toThrow();
+
+    // Verify custom repo appears in list
+    const afterAdd = await runCli(['explore', 'repos', 'ls', '--json']);
+    const catalogsAfterAdd = JSON.parse(afterAdd.stdout) as Array<{ id: string }>;
+    expect(catalogsAfterAdd.some((c) => c.id === added.id)).toBe(true);
+
+    // Removing built-in preset should fail
+    await expect(runCli(['explore', 'repos', 'remove', 'anthropic'])).rejects.toThrow();
+
+    // Remove custom repo cleanly
+    const remRes = await runCli(['explore', 'repos', 'remove', added.id, '--json']);
+    const remParsed = JSON.parse(remRes.stdout) as {
+      removedId: string;
+      catalogs: Array<{ id: string }>;
+    };
+    expect(remParsed.removedId).toBe(added.id);
+    expect(remParsed.catalogs.some((c) => c.id === added.id)).toBe(false);
+  });
+
+  it('filters cached remote skills offline via explore --catalog --query', async () => {
+    const cacheDir = path.join(tempHome, '.skill-manager', 'cache', 'explore');
+    await fs.mkdir(cacheDir, { recursive: true });
+    await fs.writeFile(
+      path.join(cacheDir, 'anthropic.json'),
+      JSON.stringify(
+        {
+          version: 1,
+          catalogId: 'anthropic',
+          owner: 'anthropics',
+          repo: 'skills',
+          branch: 'main',
+          pathPrefix: 'skills',
+          fetchedAt: new Date().toISOString(),
+          skills: [
+            {
+              folderName: 'pdf',
+              skillPath: 'skills/pdf',
+              name: 'pdf',
+              description: 'Comprehensive PDF extraction and generation toolkit',
+              fileCount: 3,
+              totalSizeBytes: 4096,
+              githubUrl: 'https://github.com/anthropics/skills/tree/main/skills/pdf',
+              files: [{ name: 'SKILL.md', relPath: 'SKILL.md', size: 1024 }],
+            },
+            {
+              folderName: 'xlsx',
+              skillPath: 'skills/xlsx',
+              name: 'xlsx',
+              description: 'Spreadsheet analysis and editing',
+              fileCount: 2,
+              totalSizeBytes: 2048,
+              githubUrl: 'https://github.com/anthropics/skills/tree/main/skills/xlsx',
+              files: [{ name: 'SKILL.md', relPath: 'SKILL.md', size: 1024 }],
+            },
+          ],
+        },
+        null,
+        2
+      ),
+      'utf-8'
+    );
+
+    const res = await runCli(['explore', '--catalog', 'anthropic', '--query', 'pdf', '--json']);
+    const parsed = JSON.parse(res.stdout) as {
+      totalSkills: number;
+      results: Array<{ skills: Array<{ folderName: string }> }>;
+    };
+    expect(parsed.totalSkills).toBe(1);
+    expect(parsed.results[0].skills[0].folderName).toBe('pdf');
   });
 
   it('runs ls -> show -> sync -> disable -> enable -> dedupe -> delete lifecycle', async () => {
