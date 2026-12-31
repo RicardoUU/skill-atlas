@@ -1,6 +1,12 @@
 import pc from 'picocolors';
 import { getSkillDetail, scanAllSkills } from '../../server/services/scanner.js';
-import type { GroupStatus } from '../../shared/types.js';
+import type { GroupStatus, SkillUsageInfo } from '../../shared/types.js';
+import {
+  compareGroupsByStaleness,
+  matchesUnusedGroup,
+  matchesUnusedInstallation,
+  parseUnusedDurationArg,
+} from '../../shared/usage.js';
 import {
   fail,
   formatInstallBadge,
@@ -9,6 +15,24 @@ import {
   renderTable,
   truncateDisplay,
 } from '../format.js';
+
+function formatShortDate(iso: string | null): string {
+  if (!iso) return 'never';
+  return iso.slice(0, 10);
+}
+
+function formatIdleCell(usage: SkillUsageInfo): string {
+  if (usage.idleDays === null) return pc.dim('—');
+  if (usage.idleDays === 0) return pc.green('today');
+  const label = `${usage.idleDays}d`;
+  return usage.idleDays >= 30 ? pc.yellow(label) : label;
+}
+
+function formatBasisCell(usage: SkillUsageInfo): string {
+  if (usage.source === 'log') return pc.cyan('log');
+  if (usage.source === 'fallback_mtime') return pc.dim('mtime');
+  return pc.dim('—');
+}
 
 export async function runOverview(): Promise<void> {
   const scan = await scanAllSkills();
@@ -35,6 +59,11 @@ export async function runOverview(): Promise<void> {
       `  ${pc.yellow('!')} ${stats.conflictGroupCount} conflict(s), ${stats.duplicateGroupCount} identical duplicate(s) — run ${pc.bold('skill-atlas doctor')}`
     );
   }
+  if (stats.stale30dCount > 0) {
+    console.log(
+      `  ${pc.dim('•')} ${stats.stale30dCount} user skill(s) unused for 30+ days — run ${pc.bold('skill-atlas ls --unused 30d')}`
+    );
+  }
   console.log(pc.dim('─'.repeat(56)));
   console.log(`  ${pc.bold('skill-atlas ui')}          Open the local web console in browser`);
   console.log(`  ${pc.bold('skill-atlas ls')}          List all local skills across agents`);
@@ -48,8 +77,13 @@ export async function runListCommand(options: {
   agent?: string;
   status?: string;
   disabled?: boolean;
+  unused?: string | boolean;
+  includePlugins?: boolean;
   json?: boolean;
 }): Promise<void> {
+  const unusedFilter =
+    options.unused !== undefined ? parseUnusedDurationArg(options.unused) : null;
+  const includePlugins = Boolean(options.includePlugins);
   const scan = await scanAllSkills();
 
   if (options.agent) {
@@ -69,6 +103,16 @@ export async function runListCommand(options: {
     if (options.disabled) {
       items = items.filter((i) => i.disabled);
     }
+    if (unusedFilter) {
+      items = items
+        .filter((i) =>
+          matchesUnusedInstallation(i, {
+            filter: unusedFilter,
+            includePlugins,
+          })
+        )
+        .sort((a, b) => (b.usage.idleDays ?? -1) - (a.usage.idleDays ?? -1));
+    }
 
     if (options.json) {
       printJson(items);
@@ -77,6 +121,25 @@ export async function runListCommand(options: {
 
     if (items.length === 0) {
       console.log(pc.dim('No matching skill installations found.'));
+      return;
+    }
+
+    if (unusedFilter) {
+      const rows = items.map((inst) => [
+        pc.bold(inst.folderName),
+        inst.sourceName,
+        formatShortDate(inst.usage.lastUsedAt),
+        formatIdleCell(inst.usage),
+        String(inst.usage.usageCount),
+        formatBasisCell(inst.usage),
+      ]);
+      console.log(renderTable(['SKILL', 'SOURCE', 'LAST USED', 'IDLE', 'USES', 'BASIS'], rows));
+      console.log(
+        pc.dim(
+          `\nShowing ${items.length} skill(s). Built-in skills excluded` +
+            (includePlugins ? ' (plugins included).' : ' (plugins excluded; pass --include-plugins to include).')
+        )
+      );
       return;
     }
 
@@ -116,6 +179,16 @@ export async function runListCommand(options: {
   if (options.disabled) {
     groups = groups.filter((g) => g.installations.some((i) => i.disabled));
   }
+  if (unusedFilter) {
+    groups = groups
+      .filter((g) =>
+        matchesUnusedGroup(g, {
+          threshold: unusedFilter,
+          includePlugins,
+        })
+      )
+      .sort(compareGroupsByStaleness);
+  }
 
   if (options.json) {
     printJson(groups);
@@ -124,6 +197,32 @@ export async function runListCommand(options: {
 
   if (groups.length === 0) {
     console.log(pc.dim('No matching skills found.'));
+    return;
+  }
+
+  if (unusedFilter) {
+    const rows = groups.map((g) => [
+      pc.bold(g.displayName),
+      formatShortDate(g.usage.lastUsedAt),
+      formatIdleCell(g.usage),
+      String(g.usage.usageCount),
+      formatBasisCell(g.usage),
+      g.installations.map(formatInstallBadge).join(' '),
+    ]);
+    console.log(
+      renderTable(['SKILL', 'LAST USED', 'IDLE', 'USES', 'BASIS', 'INSTALLATIONS'], rows)
+    );
+    const agentsText =
+      scan.usageCoverage && scan.usageCoverage.scannedAgents.length > 0
+        ? ` Logs: ${scan.usageCoverage.scannedAgents.join(', ')} (${scan.usageCoverage.scannedLogFiles}).`
+        : ' No local agent logs found (using file times).';
+    console.log(
+      pc.dim(
+        `\nShowing ${groups.length} skill(s). Built-in skills excluded` +
+          (includePlugins ? ' (plugins included).' : ' (plugins excluded; pass --include-plugins to include).') +
+          agentsText
+      )
+    );
     return;
   }
 
@@ -269,6 +368,28 @@ export async function runShowCommand(
   console.log(
     `${pc.bold('Digest:')}      ${inst.contentHash ?? '—'}  (${inst.fileCount} files)`
   );
+  const usage = detail.groupUsage ?? inst.usage;
+  const builtinSuffix =
+    inst.sourceKind === 'builtin' ? pc.dim(' (built-in; excluded from unused filter)') : '';
+  if (usage.source === 'log' && usage.lastUsedAt) {
+    const idleText = usage.idleDays === 0 ? 'today' : `${usage.idleDays}d ago`;
+    const agentsPart = usage.usedByAgents.length > 0 ? ` · ${usage.usedByAgents.join(', ')}` : '';
+    console.log(
+      `${pc.bold('Usage:')}       ${formatShortDate(usage.lastUsedAt)} (${idleText}) · ${usage.usageCount} use${usage.usageCount === 1 ? '' : 's'}${agentsPart} ${pc.cyan('[log]')}${builtinSuffix}`
+    );
+  } else if (usage.source === 'fallback_mtime') {
+    const ageText =
+      usage.idleDays === null
+        ? 'unknown age'
+        : usage.idleDays === 0
+          ? 'installed/updated today'
+          : `installed/updated ${usage.idleDays}d ago`;
+    console.log(
+      `${pc.bold('Usage:')}       Never observed in logs · ${ageText} ${pc.dim('[file time]')}${builtinSuffix}`
+    );
+  } else {
+    console.log(`${pc.bold('Usage:')}       Never observed in logs${builtinSuffix}`);
+  }
 
   console.log(`\n${pc.bold(`Cross-Agent Installations (${detail.relatedInstallations.length}):`)}`);
   const topoRows = detail.relatedInstallations.map((rel) => [

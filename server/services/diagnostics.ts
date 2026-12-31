@@ -4,8 +4,15 @@ import type {
   ReverseSymlinkRef,
   ScanStats,
   SkillInstallation,
+  SkillUsageInfo,
   UnifiedSkillGroup,
 } from '../../shared/types.js';
+import {
+  createEmptyUsageInfo,
+  matchesUnusedGroup,
+  pickLatestIso,
+} from '../../shared/usage.js';
+import { type LocalUsageIndex, resolveSkillUsage } from './usageTracker.js';
 
 export function getCanonicalKey(inst: SkillInstallation): string {
   const fmName =
@@ -32,7 +39,11 @@ export function buildReverseSymlinkIndex(
   return map;
 }
 
-export function buildDiagnosticsAndGroups(installations: SkillInstallation[]): {
+export function buildDiagnosticsAndGroups(
+  installations: SkillInstallation[],
+  usageIndex?: LocalUsageIndex,
+  nowMs = Date.now()
+): {
   groups: UnifiedSkillGroup[];
   diagnostics: DiagnosticIssue[];
   stats: ScanStats;
@@ -135,6 +146,41 @@ export function buildDiagnosticsAndGroups(installations: SkillInstallation[]): {
 
     const hasHubCopy = list.some((i) => i.sourceKind === 'hub' && !i.disabled && !i.brokenSymlink);
 
+    const nonBuiltinList = list.filter((i) => i.sourceKind !== 'builtin');
+    const timeSourceList = nonBuiltinList.length > 0 ? nonBuiltinList : list;
+
+    let earliestInstalledAt: string | null = null;
+    let earliestInstalledMs = Number.POSITIVE_INFINITY;
+    let latestUpdatedAt: string | null = null;
+    for (const inst of timeSourceList) {
+      if (inst.installedAt) {
+        const ms = Date.parse(inst.installedAt);
+        if (Number.isFinite(ms) && ms > 0 && ms < earliestInstalledMs) {
+          earliestInstalledMs = ms;
+          earliestInstalledAt = inst.installedAt;
+        }
+      }
+      latestUpdatedAt = pickLatestIso(latestUpdatedAt, inst.updatedAt);
+    }
+
+    const candidateKeys = [key];
+    for (const inst of list) {
+      candidateKeys.push(inst.folderName);
+      if (typeof inst.frontmatter.name === 'string' && inst.frontmatter.name.trim()) {
+        candidateKeys.push(inst.frontmatter.name.trim());
+      }
+    }
+
+    const usage: SkillUsageInfo = usageIndex
+      ? resolveSkillUsage({
+          candidateKeys,
+          installedAt: earliestInstalledAt,
+          updatedAt: latestUpdatedAt,
+          index: usageIndex,
+          nowMs,
+        })
+      : (preferred?.usage ?? createEmptyUsageInfo(earliestInstalledAt, latestUpdatedAt, nowMs));
+
     groups.push({
       key,
       displayName: key,
@@ -144,6 +190,7 @@ export function buildDiagnosticsAndGroups(installations: SkillInstallation[]): {
       uniqueContentHashes,
       status,
       hasHubCopy,
+      usage,
     });
   }
 
@@ -180,6 +227,12 @@ export function buildDiagnosticsAndGroups(installations: SkillInstallation[]): {
     duplicateGroupCount: groups.filter((g) => g.status === 'duplicate').length,
     conflictGroupCount: groups.filter((g) => g.status === 'conflict').length,
     issueCount: allDiagnostics.length,
+    stale30dCount: groups.filter((g) =>
+      matchesUnusedGroup(g, { threshold: '30', includePlugins: false, nowMs })
+    ).length,
+    neverUsedCount: groups.filter((g) =>
+      matchesUnusedGroup(g, { threshold: 'never', includePlugins: false, nowMs })
+    ).length,
   };
 
   return { groups, diagnostics: allDiagnostics, stats };

@@ -86,6 +86,11 @@ program
   .option('-a, --agent <agent>', 'Filter by agent group or source ID (e.g. claude-code, Codex)')
   .option('-s, --status <status>', 'Filter by status (healthy|duplicate|conflict|warning|error)')
   .option('--disabled', 'Only show disabled skills')
+  .option(
+    '--unused [duration]',
+    'Filter skills unused for at least <duration> (e.g. 7d, 30d, 90d, never; default 30d; excludes built-in)'
+  )
+  .option('--include-plugins', 'Include read-only plugin skills when filtering with --unused')
   .option('--json', 'Output machine-readable JSON')
   .action(wrapAction(runListCommand));
 

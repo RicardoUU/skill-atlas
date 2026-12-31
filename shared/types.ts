@@ -42,6 +42,24 @@ export interface SkillFrontmatter {
   [key: string]: unknown;
 }
 
+export type UsageSource = 'log' | 'fallback_mtime' | 'none';
+
+export interface SkillUsageInfo {
+  lastUsedAt: string | null;
+  usageCount: number;
+  usedByAgents: string[];
+  installedAt: string | null;
+  effectiveLastActivityAt: string | null;
+  source: UsageSource;
+  idleDays: number | null;
+}
+
+export interface UsageCoverageSummary {
+  scannedLogFiles: number;
+  cacheHits: number;
+  scannedAgents: string[];
+}
+
 export interface SkillInstallation {
   id: string;
   sourceId: string;
@@ -62,7 +80,9 @@ export interface SkillInstallation {
   contentHash: string | null;
   fileCount: number;
   totalSizeBytes: number;
+  installedAt: string | null;
   updatedAt: string | null;
+  usage: SkillUsageInfo;
   issues: DiagnosticIssue[];
 }
 
@@ -77,6 +97,7 @@ export interface UnifiedSkillGroup {
   uniqueContentHashes: string[];
   status: GroupStatus;
   hasHubCopy: boolean;
+  usage: SkillUsageInfo;
 }
 
 export interface ScanStats {
@@ -88,6 +109,8 @@ export interface ScanStats {
   duplicateGroupCount: number;
   conflictGroupCount: number;
   issueCount: number;
+  stale30dCount: number;
+  neverUsedCount: number;
 }
 
 export interface ScanResult {
@@ -97,6 +120,7 @@ export interface ScanResult {
   groups: UnifiedSkillGroup[];
   diagnostics: DiagnosticIssue[];
   stats: ScanStats;
+  usageCoverage?: UsageCoverageSummary;
 }
 
 export interface SkillFileNode {
@@ -123,6 +147,7 @@ export interface SkillDetailResponse {
   relatedInstallations: SkillInstallation[];
   reverseSymlinkRefs: ReverseSymlinkRef[];
   sharedConsumersCount: number;
+  groupUsage: SkillUsageInfo;
 }
 
 export interface CustomSourceInput {

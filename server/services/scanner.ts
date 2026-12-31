@@ -10,10 +10,15 @@ import type {
   SkillFileNode,
   SkillInstallation,
 } from '../../shared/types.js';
+import {
+  createEmptyUsageInfo,
+  pickLatestIso,
+} from '../../shared/usage.js';
 import { getManagerStateDir } from '../config/registry.js';
 import { getAllSources } from '../config/store.js';
 import { buildDiagnosticsAndGroups, buildReverseSymlinkIndex } from './diagnostics.js';
 import { parseSkillMarkdown, validateFrontmatter } from './frontmatter.js';
+import { collectLocalUsageIndex, resolveSkillUsage } from './usageTracker.js';
 
 export interface DisabledMeta {
   sourceId: string;
@@ -53,11 +58,14 @@ async function computeDirMetricsAndHash(rootDir: string): Promise<{
   fileCount: number;
   totalSizeBytes: number;
   latestMtimeMs: number;
+  installedAtMs: number;
 }> {
   const hash = crypto.createHash('sha256');
   let fileCount = 0;
   let totalSizeBytes = 0;
   let latestMtimeMs = 0;
+  let earliestMtimeMs = 0;
+  let skillMdBirthtimeMs = 0;
 
   async function walk(currentDir: string, relBase: string): Promise<void> {
     if (fileCount >= MAX_HASH_FILES) return;
@@ -85,6 +93,15 @@ async function computeDirMetricsAndHash(rootDir: string): Promise<{
           const stat = await fs.stat(abs);
           totalSizeBytes += stat.size;
           if (stat.mtimeMs > latestMtimeMs) latestMtimeMs = stat.mtimeMs;
+          if (stat.mtimeMs > 0 && (earliestMtimeMs === 0 || stat.mtimeMs < earliestMtimeMs)) {
+            earliestMtimeMs = stat.mtimeMs;
+          }
+          if (rel === 'SKILL.md') {
+            skillMdBirthtimeMs =
+              stat.birthtimeMs > 0
+                ? Math.min(stat.birthtimeMs, stat.mtimeMs)
+                : stat.mtimeMs;
+          }
           hash.update(`F:${rel}:${stat.size}\n`);
           // Hash file content up to 512KB per file for fast deterministic digest
           if (stat.size <= 512 * 1024) {
@@ -104,6 +121,7 @@ async function computeDirMetricsAndHash(rootDir: string): Promise<{
     fileCount,
     totalSizeBytes,
     latestMtimeMs,
+    installedAtMs: skillMdBirthtimeMs > 0 ? skillMdBirthtimeMs : earliestMtimeMs,
   };
 }
 
@@ -216,7 +234,9 @@ async function inspectSkillEntry(params: {
       contentHash: null,
       fileCount: 0,
       totalSizeBytes: 0,
+      installedAt: null,
       updatedAt: null,
+      usage: createEmptyUsageInfo(null, null),
       issues,
     };
   }
@@ -260,6 +280,10 @@ async function inspectSkillEntry(params: {
   }
 
   const metrics = await computeDirMetricsAndHash(resolvedPath);
+  const installedAt =
+    metrics.installedAtMs > 0 ? new Date(metrics.installedAtMs).toISOString() : null;
+  const updatedAt =
+    metrics.latestMtimeMs > 0 ? new Date(metrics.latestMtimeMs).toISOString() : null;
 
   return {
     id: installId,
@@ -281,7 +305,9 @@ async function inspectSkillEntry(params: {
     contentHash: hasSkillMd ? metrics.contentHash : null,
     fileCount: metrics.fileCount,
     totalSizeBytes: metrics.totalSizeBytes,
-    updatedAt: metrics.latestMtimeMs > 0 ? new Date(metrics.latestMtimeMs).toISOString() : null,
+    installedAt,
+    updatedAt: pickLatestIso(updatedAt, null),
+    usage: createEmptyUsageInfo(installedAt, updatedAt),
     issues,
   };
 }
@@ -385,18 +411,41 @@ export async function scanAllSkills(): Promise<ScanResult> {
   const sources = await getAllSources();
   const enabledSources = sources.filter((s) => s.enabled);
 
-  const perSourceResults = await Promise.all(enabledSources.map((s) => scanSingleSource(s)));
+  const [perSourceResults, usageIndex] = await Promise.all([
+    Promise.all(enabledSources.map((s) => scanSingleSource(s))),
+    collectLocalUsageIndex(),
+  ]);
   const installations = perSourceResults.flat();
+  const nowMs = Date.now();
 
-  const { groups, diagnostics, stats } = buildDiagnosticsAndGroups(installations);
+  for (const inst of installations) {
+    const fmName =
+      typeof inst.frontmatter.name === 'string' && inst.frontmatter.name.trim()
+        ? inst.frontmatter.name.trim()
+        : '';
+    inst.usage = resolveSkillUsage({
+      candidateKeys: [inst.folderName, fmName],
+      installedAt: inst.installedAt,
+      updatedAt: inst.updatedAt,
+      index: usageIndex,
+      nowMs,
+    });
+  }
+
+  const { groups, diagnostics, stats } = buildDiagnosticsAndGroups(
+    installations,
+    usageIndex,
+    nowMs
+  );
 
   return {
-    scannedAt: new Date().toISOString(),
+    scannedAt: new Date(nowMs).toISOString(),
     sources,
     installations,
     groups,
     diagnostics,
     stats,
+    usageCoverage: usageIndex.coverage,
   };
 }
 
@@ -501,6 +550,7 @@ export async function getSkillDetail(installId: string): Promise<SkillDetailResp
     relatedInstallations,
     reverseSymlinkRefs,
     sharedConsumersCount,
+    groupUsage: group ? group.usage : installation.usage,
   };
 }
 

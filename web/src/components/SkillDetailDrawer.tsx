@@ -2,6 +2,7 @@ import type { SkillDetailResponse, SkillFileNode, SkillInstallation } from '@sha
 import {
   AlertCircle,
   ChevronRight,
+  Clock,
   Copy,
   Edit3,
   Eye,
@@ -445,6 +446,93 @@ export function SkillDetailDrawer({
                     <span>{t.detailUpdated(formatRelativeDate(inst.updatedAt, locale))}</span>
                   </div>
                 </div>
+
+                {/* Usage Activity Summary */}
+                {(() => {
+                  const usage = detail.groupUsage ?? inst.usage;
+                  return (
+                    <div
+                      className="rounded-xl p-4"
+                      style={{ backgroundColor: 'var(--color-surface-card)' }}
+                    >
+                      <div
+                        className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-[1.2px]"
+                        style={{ color: 'var(--color-muted)' }}
+                      >
+                        <Clock size={12} style={{ color: 'var(--color-primary)' }} />
+                        {t.detailUsageTitle}
+                      </div>
+
+                      {inst.sourceKind === 'builtin' ? (
+                        <p className="mt-2 text-[13px]" style={{ color: 'var(--color-muted)' }}>
+                          {t.detailUsageBuiltinNote}
+                        </p>
+                      ) : (
+                        <dl className="mt-2.5 grid grid-cols-[108px_1fr] gap-x-3 gap-y-2 text-[13px]">
+                          <dt className="text-[12px]" style={{ color: 'var(--color-muted)' }}>
+                            {t.detailUsageLastUsed}
+                          </dt>
+                          <dd style={{ color: 'var(--color-ink)' }}>
+                            {usage.lastUsedAt
+                              ? `${formatRelativeDate(usage.lastUsedAt, locale)} (${t.detailUsageIdleDays(usage.idleDays ?? 0)})`
+                              : t.detailUsageNeverValue}
+                          </dd>
+
+                          <dt className="text-[12px]" style={{ color: 'var(--color-muted)' }}>
+                            {t.detailUsageCount}
+                          </dt>
+                          <dd style={{ color: 'var(--color-ink)' }}>
+                            {t.detailUsageCountValue(usage.usageCount)}
+                          </dd>
+
+                          {usage.usedByAgents.length > 0 && (
+                            <>
+                              <dt className="text-[12px]" style={{ color: 'var(--color-muted)' }}>
+                                {t.detailUsageAgents}
+                              </dt>
+                              <dd className="flex flex-wrap gap-1.5">
+                                {usage.usedByAgents.map((agent) => (
+                                  <span
+                                    key={agent}
+                                    className="rounded-full px-2 py-0.5 text-[11.5px] font-medium"
+                                    style={{
+                                      backgroundColor: 'var(--color-canvas)',
+                                      color: 'var(--color-body-strong)',
+                                    }}
+                                  >
+                                    {agent}
+                                  </span>
+                                ))}
+                              </dd>
+                            </>
+                          )}
+
+                          {usage.installedAt && (
+                            <>
+                              <dt className="text-[12px]" style={{ color: 'var(--color-muted)' }}>
+                                {t.detailUsageInstalledAt}
+                              </dt>
+                              <dd style={{ color: 'var(--color-ink)' }}>
+                                {formatRelativeDate(usage.installedAt, locale)}
+                              </dd>
+                            </>
+                          )}
+
+                          <dt className="text-[12px]" style={{ color: 'var(--color-muted)' }}>
+                            {t.detailUsageBasis}
+                          </dt>
+                          <dd className="text-[12.5px]" style={{ color: 'var(--color-muted)' }}>
+                            {usage.source === 'log'
+                              ? t.detailUsageBasisLog
+                              : usage.source === 'fallback_mtime'
+                                ? t.detailUsageBasisMtime
+                                : t.detailUsageBasisNone}
+                          </dd>
+                        </dl>
+                      )}
+                    </div>
+                  );
+                })()}
 
                 {/* Frontmatter Summary */}
                 {Object.keys(inst.frontmatter).length > 0 && (

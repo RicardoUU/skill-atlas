@@ -273,4 +273,59 @@ describe('skill-atlas CLI end-to-end', () => {
 
     await runCli(['sources', 'remove', added!.id]);
   });
+
+  it('filters unused skills via ls --unused and shows usage info', async () => {
+    const nowMs = Date.now();
+    const msDaysAgo = (d: number) => nowMs - d * 86_400_000;
+    const seed = async (dir: string, name: string, ageDays?: number) => {
+      await fs.mkdir(dir, { recursive: true });
+      const md = path.join(dir, 'SKILL.md');
+      await fs.writeFile(
+        md,
+        `---\nname: ${name}\ndescription: Test ${name}\n---\n\n# ${name}\n`,
+        'utf-8'
+      );
+      if (ageDays !== undefined) {
+        const dt = new Date(msDaysAgo(ageDays));
+        await fs.utimes(md, dt, dt);
+        await fs.utimes(dir, dt, dt);
+      }
+    };
+
+    const hub = path.join(tempHome, '.agents/skills');
+    await seed(path.join(hub, 'stale-user'), 'stale-user', 45);
+    await seed(path.join(hub, 'fresh-unused'), 'fresh-unused', 0);
+    await seed(
+      path.join(tempHome, '.gemini/config/plugins/p1/skills/stale-plugin'),
+      'stale-plugin',
+      60
+    );
+    await seed(
+      path.join(tempHome, '.gemini/antigravity/builtin/skills/stale-builtin'),
+      'stale-builtin',
+      120
+    );
+
+    // Default 30d excludes built-in and plugin skills
+    const unused30 = await runCli(['ls', '--unused', '30d', '--json']);
+    const list30 = JSON.parse(unused30.stdout) as Array<{ key: string }>;
+    expect(list30.map((g) => g.key)).toEqual(['stale-user']);
+
+    // `never` includes fresh-unused and stale-user, still excludes built-in and plugin
+    const unusedNever = await runCli(['ls', '--unused', 'never', '--json']);
+    const listNever = JSON.parse(unusedNever.stdout) as Array<{ key: string }>;
+    expect(listNever.map((g) => g.key)).toEqual(['stale-user', 'fresh-unused']);
+
+    // `--include-plugins` includes stale-plugin, STILL excludes stale-builtin
+    const withPlugins = await runCli(['ls', '--unused', '30d', '--include-plugins', '--json']);
+    const listWithPlugins = JSON.parse(withPlugins.stdout) as Array<{ key: string }>;
+    expect(listWithPlugins.map((g) => g.key)).toEqual(['stale-plugin', 'stale-user']);
+
+    // Invalid duration fails cleanly
+    await expect(runCli(['ls', '--unused', 'bogus'])).rejects.toThrow();
+
+    // `show` outputs Usage: metadata line
+    const showOut = await runCli(['show', 'stale-user']);
+    expect(showOut.stdout).toContain('Usage:');
+  });
 });

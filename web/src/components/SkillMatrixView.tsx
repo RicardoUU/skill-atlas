@@ -1,5 +1,13 @@
 import type { GroupStatus, ScanResult, SkillInstallation, UnifiedSkillGroup } from '@shared/types';
 import {
+  UNUSED_DAY_PRESETS,
+  type UnusedThresholdOption,
+  compareGroupsByStaleness,
+  isBuiltinOnlyGroup,
+  matchesUnusedGroup,
+} from '@shared/usage';
+import {
+  Clock,
   EyeOff,
   FolderOpen,
   Link2,
@@ -18,27 +26,41 @@ interface SkillMatrixViewProps {
   selectedInstallId: string | null;
   onSelectInstallation: (inst: SkillInstallation) => void;
   onOpenSync: (inst: SkillInstallation) => void;
+  onToggleSkill: (inst: SkillInstallation, enable: boolean) => Promise<void>;
   onJumpDiagnostics: () => void;
 }
 
-type FilterTab = 'all' | 'issues' | 'hub' | 'agent-only' | 'builtin';
+type FilterTab = 'all' | 'issues' | 'unused' | 'hub' | 'agent-only' | 'builtin';
 
 export function SkillMatrixView({
   scan,
   selectedInstallId,
   onSelectInstallation,
   onOpenSync,
+  onToggleSkill,
   onJumpDiagnostics,
 }: SkillMatrixViewProps) {
   const { t } = useI18n();
   const [query, setQuery] = useState('');
   const [tab, setTab] = useState<FilterTab>('all');
+  const [unusedThreshold, setUnusedThreshold] = useState<UnusedThresholdOption>('30');
+  const [includePluginsInUnused, setIncludePluginsInUnused] = useState(false);
+  const [busyDisableId, setBusyDisableId] = useState<string | null>(null);
 
   const filteredGroups = useMemo(() => {
     const q = query.trim().toLowerCase();
-    return scan.groups.filter((group) => {
+    const list = scan.groups.filter((group) => {
       if (tab === 'issues') {
         if (group.status === 'healthy') return false;
+      } else if (tab === 'unused') {
+        if (
+          !matchesUnusedGroup(group, {
+            threshold: unusedThreshold,
+            includePlugins: includePluginsInUnused,
+          })
+        ) {
+          return false;
+        }
       } else if (tab === 'hub') {
         if (!group.hasHubCopy) return false;
       } else if (tab === 'agent-only') {
@@ -60,23 +82,51 @@ export function SkillMatrixView({
           i.folderName.toLowerCase().includes(q)
       );
     });
-  }, [scan.groups, query, tab]);
+
+    if (tab === 'unused') {
+      return [...list].sort(compareGroupsByStaleness);
+    }
+    return list;
+  }, [scan.groups, query, tab, unusedThreshold, includePluginsInUnused]);
 
   const counts = useMemo(() => {
     let issues = 0;
+    let unused = 0;
     let hub = 0;
     let agentOnly = 0;
     let builtin = 0;
     for (const g of scan.groups) {
       if (g.status !== 'healthy') issues++;
+      if (
+        matchesUnusedGroup(g, {
+          threshold: unusedThreshold,
+          includePlugins: includePluginsInUnused,
+        })
+      ) {
+        unused++;
+      }
       if (g.hasHubCopy) hub++;
       if (!g.hasHubCopy && g.installations.some((i) => i.sourceKind !== 'builtin')) agentOnly++;
       if (g.installations.some((i) => i.sourceKind === 'builtin' || i.sourceKind === 'plugin')) {
         builtin++;
       }
     }
-    return { all: scan.groups.length, issues, hub, agentOnly, builtin };
-  }, [scan.groups]);
+    return { all: scan.groups.length, issues, unused, hub, agentOnly, builtin };
+  }, [scan.groups, unusedThreshold, includePluginsInUnused]);
+
+  const currentThresholdLabel =
+    unusedThreshold === 'never'
+      ? t.unusedPresetNever
+      : t.unusedPresetDays(Number.parseInt(unusedThreshold, 10));
+
+  const handleQuickDisable = async (inst: SkillInstallation) => {
+    setBusyDisableId(inst.id);
+    try {
+      await onToggleSkill(inst, false);
+    } finally {
+      setBusyDisableId(null);
+    }
+  };
 
   const pickPrimaryInstallation = (group: UnifiedSkillGroup): SkillInstallation => {
     return (
@@ -112,6 +162,7 @@ export function SkillMatrixView({
             [
               ['all', t.tabAll(counts.all)],
               ['issues', t.tabIssues(counts.issues)],
+              ['unused', t.tabUnused(counts.unused)],
               ['hub', t.tabHub(counts.hub)],
               ['agent-only', t.tabAgentOnly(counts.agentOnly)],
               ['builtin', t.tabBuiltin(counts.builtin)],
@@ -150,6 +201,91 @@ export function SkillMatrixView({
           />
         </div>
       </div>
+
+      {/* Unused Filter Controls */}
+      {tab === 'unused' && (
+        <div
+          className="space-y-2.5 rounded-xl border px-4 py-3 text-[12.5px]"
+          style={{
+            backgroundColor: 'var(--color-surface-soft)',
+            borderColor: 'var(--color-hairline-soft)',
+            color: 'var(--color-muted)',
+          }}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span
+                className="mr-1 inline-flex items-center gap-1.5 font-medium"
+                style={{ color: 'var(--color-body-strong)' }}
+              >
+                <Clock size={13} style={{ color: 'var(--color-primary)' }} />
+                {t.unusedThresholdLabel}
+              </span>
+              {UNUSED_DAY_PRESETS.map((days) => {
+                const value = String(days) as UnusedThresholdOption;
+                const active = unusedThreshold === value;
+                return (
+                  <button
+                    key={value}
+                    type="button"
+                    onClick={() => setUnusedThreshold(value)}
+                    className="rounded-full px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer"
+                    style={{
+                      backgroundColor: active
+                        ? 'var(--color-surface-dark)'
+                        : 'var(--color-surface-card)',
+                      color: active ? 'var(--color-on-dark)' : 'var(--color-body)',
+                    }}
+                  >
+                    {t.unusedPresetDays(days)}
+                  </button>
+                );
+              })}
+              <button
+                type="button"
+                onClick={() => setUnusedThreshold('never')}
+                className="rounded-full px-3 py-1 text-[12px] font-medium transition-colors cursor-pointer"
+                style={{
+                  backgroundColor:
+                    unusedThreshold === 'never'
+                      ? 'var(--color-surface-dark)'
+                      : 'var(--color-surface-card)',
+                  color:
+                    unusedThreshold === 'never' ? 'var(--color-on-dark)' : 'var(--color-body)',
+                }}
+              >
+                {t.unusedPresetNever}
+              </button>
+            </div>
+
+            <div className="flex flex-wrap items-center gap-4">
+              <label className="inline-flex items-center gap-2 cursor-pointer select-none">
+                <input
+                  type="checkbox"
+                  checked={includePluginsInUnused}
+                  onChange={(e) => setIncludePluginsInUnused(e.target.checked)}
+                  style={{ accentColor: 'var(--color-primary)' }}
+                />
+                <span className="font-medium" style={{ color: 'var(--color-ink)' }}>
+                  {t.unusedIncludePlugins}
+                </span>
+              </label>
+              <span className="text-[12px]" style={{ color: 'var(--color-muted-soft)' }}>
+                {t.unusedExcludedNote}
+              </span>
+            </div>
+          </div>
+
+          <div className="text-[11.5px]" style={{ color: 'var(--color-muted-soft)' }}>
+            {scan.usageCoverage && scan.usageCoverage.scannedLogFiles > 0
+              ? t.unusedCoverageHint(
+                  scan.usageCoverage.scannedAgents.join(', '),
+                  scan.usageCoverage.scannedLogFiles
+                )
+              : t.unusedNoLogsHint}
+          </div>
+        </div>
+      )}
 
       {/* Legend */}
       <div
@@ -194,9 +330,13 @@ export function SkillMatrixView({
             borderColor: 'var(--color-hairline)',
           }}
         >
-          <div className="font-display text-[22px]">{t.emptyCatalogTitle}</div>
+          <div className="font-display text-[22px]">
+            {tab === 'unused' ? t.emptyUnusedTitle : t.emptyCatalogTitle}
+          </div>
           <p className="mt-1 text-[13.5px]" style={{ color: 'var(--color-muted)' }}>
-            {t.emptyCatalogDesc}
+            {tab === 'unused'
+              ? t.emptyUnusedDesc(currentThresholdLabel)
+              : t.emptyCatalogDesc}
           </p>
         </div>
       ) : (
@@ -210,6 +350,27 @@ export function SkillMatrixView({
           {filteredGroups.map((group) => {
             const primary = pickPrimaryInstallation(group);
             const isSelected = group.installations.some((i) => i.id === selectedInstallId);
+            const builtinOnly = isBuiltinOnlyGroup(group);
+            const isStaleMatch =
+              !builtinOnly &&
+              matchesUnusedGroup(group, {
+                threshold: unusedThreshold,
+                includePlugins: true,
+              });
+            const isFreshToday =
+              group.usage.source === 'log' && group.usage.idleDays === 0;
+            const usagePillText =
+              group.usage.source === 'log'
+                ? group.usage.idleDays === 0
+                  ? t.usageToday(group.usage.usageCount)
+                  : t.usageDaysAgo(group.usage.idleDays ?? 0, group.usage.usageCount)
+                : group.usage.idleDays !== null
+                  ? t.usageNeverWithAge(group.usage.idleDays)
+                  : t.usageNeverShort;
+            const activeWritable = group.installations.filter(
+              (i) => !i.readonly && !i.disabled
+            );
+            const showQuickDisable = tab === 'unused' && activeWritable.length === 1;
 
             return (
               <div
@@ -231,6 +392,30 @@ export function SkillMatrixView({
                       {group.displayName}
                     </span>
                     <StatusPill status={group.status as GroupStatus} />
+                    {!builtinOnly && (
+                      <span
+                        className="inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11.5px] font-medium"
+                        style={{
+                          backgroundColor:
+                            isStaleMatch ||
+                            (group.usage.idleDays !== null && group.usage.idleDays >= 30)
+                              ? '#f7ecd6'
+                              : isFreshToday
+                                ? '#e9f3ec'
+                                : 'var(--color-surface-card)',
+                          color:
+                            isStaleMatch ||
+                            (group.usage.idleDays !== null && group.usage.idleDays >= 30)
+                              ? '#8f640d'
+                              : isFreshToday
+                                ? '#2f6d40'
+                                : 'var(--color-muted)',
+                        }}
+                      >
+                        <Clock size={11} />
+                        {usagePillText}
+                      </span>
+                    )}
                     {group.uniqueRealPaths.length > 1 && (
                       <span
                         className="text-[11.5px]"
@@ -323,6 +508,20 @@ export function SkillMatrixView({
 
                 {/* Right Quick Action */}
                 <div className="flex shrink-0 items-center gap-2 self-start pt-0.5">
+                  {showQuickDisable && (
+                    <button
+                      type="button"
+                      disabled={busyDisableId === activeWritable[0].id}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        handleQuickDisable(activeWritable[0]);
+                      }}
+                      className="btn-secondary btn-sm opacity-90 group-hover:opacity-100"
+                    >
+                      <EyeOff size={13} />
+                      {t.actionDisable}
+                    </button>
+                  )}
                   {!primary.brokenSymlink && primary.hasSkillMd && (
                     <button
                       type="button"

@@ -251,6 +251,7 @@ export function App() {
             selectedInstallId={selectedInstallId}
             onSelectInstallation={(inst) => setSelectedInstallId(inst.id)}
             onOpenSync={(inst) => setSyncTarget(inst)}
+            onToggleSkill={handleToggleSkill}
             onJumpDiagnostics={() => setActiveView({ type: 'diagnostics' })}
           />
         )}

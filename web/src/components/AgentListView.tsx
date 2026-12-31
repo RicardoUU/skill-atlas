@@ -1,6 +1,7 @@
 import type { ScanResult, SkillInstallation } from '@shared/types';
 import {
   AlertCircle,
+  Clock,
   Eye,
   EyeOff,
   FolderOpen,
@@ -185,6 +186,16 @@ export function AgentListView({
                   <span>{t.filesCount(inst.fileCount)}</span>
                   <span>{formatBytes(inst.totalSizeBytes)}</span>
                   <span>{t.updatedAt(formatRelativeDate(inst.updatedAt, locale))}</span>
+                  {inst.sourceKind !== 'builtin' && (
+                    <span className="inline-flex items-center gap-1">
+                      <Clock size={11} />
+                      {inst.usage.source === 'log'
+                        ? inst.usage.idleDays === 0
+                          ? t.usageToday(inst.usage.usageCount)
+                          : t.usageDaysAgo(inst.usage.idleDays ?? 0, inst.usage.usageCount)
+                        : t.usageNeverShort}
+                    </span>
+                  )}
                 </div>
               </div>
 
